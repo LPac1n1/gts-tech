@@ -1,0 +1,10 @@
+# Copie este arquivo para .dev.vars (só no seu computador) e troque os valores.
+# Em produção, cadastre os mesmos nomes com:
+#   npx wrangler secret put ADMIN_PASSWORD
+#   npx wrangler secret put SESSION_SECRET
+
+# Senha do painel /admin (use uma senha longa)
+ADMIN_PASSWORD=troque-esta-senha
+
+# Texto aleatório longo, usado para assinar o login do painel
+SESSION_SECRET=troque-por-um-texto-aleatorio-com-pelo-menos-32-caracteres

@@ -1,0 +1,62 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Icone from '../../components/Icone.astro';
+import { ipDaRequisicao, tentarLogin } from '../../lib/auth';
+
+export const prerender = false;
+
+if (Astro.locals.admin) return Astro.redirect('/admin', 303);
+
+let erro = '';
+if (Astro.request.method === 'POST') {
+  try {
+    const form = await Astro.request.formData();
+    const senha = String(form.get('senha') ?? '').slice(0, 200);
+    const resultado = await tentarLogin(senha, ipDaRequisicao(Astro.request), Astro.cookies);
+    if (resultado.ok) return Astro.redirect('/admin', 303);
+    erro = {
+      'nao-configurado': 'O painel ainda não tem senha configurada no servidor.',
+      bloqueado: 'Muitas tentativas erradas. Espere 15 minutos e tente de novo.',
+      'senha-errada': 'Senha incorreta.',
+    }[resultado.motivo];
+    Astro.response.status = resultado.motivo === 'bloqueado' ? 429 : resultado.motivo === 'nao-configurado' ? 503 : 401;
+  } catch (e) {
+    console.error('Erro no login', e);
+    erro = 'Não foi possível entrar agora. Tente de novo em instantes.';
+    Astro.response.status = 500;
+  }
+}
+---
+
+<Admin titulo="Entrar" logado={false}>
+  <div class="cartao caixa">
+    <h1>Entrar no painel</h1>
+    <p class="suave">Área para atualizar aparelhos e preços do site.</p>
+    {
+      erro && (
+        <div class="alerta alerta-erro" role="alert">
+          <Icone nome="info" />
+          <p>{erro}</p>
+        </div>
+      )
+    }
+    <form method="post">
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <input id="senha" name="senha" type="password" autocomplete="current-password" required autofocus />
+      </div>
+      <button type="submit" class="btn btn-primario btn-bloco">Entrar</button>
+    </form>
+  </div>
+</Admin>
+
+<style>
+  .caixa {
+    max-width: 26rem;
+    margin: 3rem auto;
+    padding: 2rem;
+  }
+  h1 {
+    font-size: 1.6rem;
+  }
+</style>

@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "gts-tech",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  // Domínio da loja (o DNS fica na Cloudflare). O endereço workers.dev fica desligado para não duplicar o site.
+  "routes": [
+    { "pattern": "assistenciagstech.com.br", "custom_domain": true },
+    { "pattern": "www.assistenciagstech.com.br", "custom_domain": true }
+  ],
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gts-tech",
+      // Banco de produção, criado com `npx wrangler d1 create gts-tech`.
+      "database_id": "bc86b62f-07bd-453c-a3d4-407f8c2666a4",
+      "migrations_dir": "db/migrations"
+    }
+  ]
+}

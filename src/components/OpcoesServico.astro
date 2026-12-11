@@ -1,0 +1,14 @@
+---
+import '../styles/opcoes.css';
+import type { Aparelho, Servico } from '../lib/catalogo';
+import { htmlOpcoes } from '../lib/html-catalogo';
+
+interface Props {
+  aparelho: Aparelho;
+  servico: Servico;
+}
+
+const { aparelho, servico } = Astro.props;
+---
+
+<Fragment set:html={htmlOpcoes(aparelho, servico)} />

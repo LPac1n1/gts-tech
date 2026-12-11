@@ -1,0 +1,190 @@
+---
+import Logo from './Logo.astro';
+import Icone from './Icone.astro';
+
+const caminho = Astro.url.pathname;
+const links = [
+  { href: '/servicos', texto: 'Serviços' },
+  { href: '/#como-funciona', texto: 'Como funciona' },
+  { href: '/#atendimento', texto: 'Atendimento' },
+  { href: '/#duvidas', texto: 'Dúvidas' },
+];
+---
+
+<header class="topo">
+  <div class="container barra">
+    <a href="/" class="link-logo" aria-label="GTS Tech, página inicial"><Logo altura={56} /></a>
+
+    <nav class="nav-desktop" aria-label="Principal">
+      {links.map((l) => <a href={l.href} aria-current={caminho === l.href ? 'page' : undefined}>{l.texto}</a>)}
+    </nav>
+
+    <div class="acoes">
+      <a href="/orcamento" class="btn-orcamento" data-rotulo-orcamento aria-label="Meu orçamento">
+        <Icone nome="orcamento" />
+        <span class="rotulo">Orçamento</span>
+        <span class="contador" data-contador-orcamento hidden>0</span>
+      </a>
+
+      <details class="menu-movel">
+        <summary aria-label="Abrir menu"><Icone nome="menu" tamanho={24} /></summary>
+        <nav aria-label="Menu" class="painel-menu">
+          {links.map((l) => <a href={l.href}>{l.texto}</a>)}
+          <a href="/orcamento">Meu orçamento</a>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>
+
+<script>
+  // Fecha o menu do celular ao tocar num link ou fora dele.
+  const menu = document.querySelector<HTMLDetailsElement>('.menu-movel');
+  menu?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => menu.removeAttribute('open')));
+  document.addEventListener('click', (e) => {
+    if (menu?.open && !menu.contains(e.target as Node)) menu.removeAttribute('open');
+  });
+</script>
+
+<style>
+  /* Faixa escura, como a logo, com uma linha no degradê azul e prata do anel. */
+  .topo {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgb(5 7 12 / 94%);
+    backdrop-filter: saturate(1.4) blur(10px);
+  }
+  .topo::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: var(--gradiente-marca);
+    opacity: 0.55;
+  }
+  .barra {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    min-height: 4.25rem;
+  }
+  .link-logo {
+    text-decoration: none;
+    margin-right: auto;
+    padding-block: 0.3rem;
+  }
+  .nav-desktop {
+    display: none;
+    gap: 0.25rem;
+  }
+  .nav-desktop a {
+    padding: 0.5rem 0.85rem;
+    border-radius: 999px;
+    color: var(--prata);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .nav-desktop a:hover,
+  .nav-desktop a[aria-current='page'] {
+    color: #fff;
+    background: rgb(255 255 255 / 10%);
+  }
+  .acoes {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .btn-orcamento {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background: var(--marca);
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .btn-orcamento:hover {
+    background: var(--marca-escura);
+  }
+  .contador {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.4rem;
+    height: 1.4rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--marca);
+    font-size: 0.8rem;
+    font-weight: 800;
+  }
+  .contador[hidden] {
+    display: none;
+  }
+  .menu-movel {
+    position: relative;
+  }
+  .menu-movel summary {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 12px;
+    cursor: pointer;
+    list-style: none;
+    color: #fff;
+  }
+  .menu-movel summary::-webkit-details-marker {
+    display: none;
+  }
+  .menu-movel[open] summary {
+    background: rgb(255 255 255 / 12%);
+  }
+  .painel-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.5rem);
+    display: grid;
+    min-width: 13rem;
+    padding: 0.5rem;
+    background: var(--superficie);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    box-shadow: var(--sombra);
+  }
+  .painel-menu a {
+    padding: 0.75rem 0.9rem;
+    border-radius: 10px;
+    color: var(--texto);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .painel-menu a:hover {
+    background: var(--fundo);
+  }
+  @media (max-width: 420px) {
+    .link-logo :global(.logo) {
+      width: 77px;
+      height: 44px;
+    }
+    .rotulo {
+      display: none;
+    }
+    .btn-orcamento {
+      padding-inline: 0.85rem;
+    }
+  }
+  @media (min-width: 900px) {
+    .nav-desktop {
+      display: flex;
+    }
+    .menu-movel {
+      display: none;
+    }
+  }
+</style>

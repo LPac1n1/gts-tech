@@ -1,0 +1,264 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Icone from '../../components/Icone.astro';
+import { limparCache, listarTodos, type Aparelho, type Opcao } from '../../lib/catalogo';
+import { chaveAparelho, formatarPreco } from '../../lib/formato';
+
+export const prerender = false;
+
+if (!Astro.locals.admin) return Astro.redirect('/admin/login', 303);
+
+const mensagens: Record<string, string> = {
+  criado: 'Aparelho cadastrado.',
+  salvo: 'Alterações salvas. Em até 1 minuto o site mostra os novos preços.',
+  excluido: 'Aparelho excluído.',
+};
+const ok = mensagens[Astro.url.searchParams.get('ok') ?? ''];
+
+let aparelhos: Aparelho[] = [];
+let erro = false;
+try {
+  limparCache();
+  aparelhos = await listarTodos();
+} catch (e) {
+  console.error('Erro ao listar aparelhos no painel', e);
+  erro = true;
+}
+
+const precos = (opcoes: Opcao[]) =>
+  opcoes.length === 0 ? '—' : opcoes.map((o) => `${o.opcao ? `${o.opcao} ` : ''}${formatarPreco(o.valor)}`).join(' · ');
+const ativos = aparelhos.filter((a) => a.ativo).length;
+---
+
+<Admin titulo="Aparelhos">
+  <div class="topo">
+    <div>
+      <h1>Aparelhos</h1>
+      <p class="suave">
+        {`${aparelhos.length} ${aparelhos.length === 1 ? 'aparelho cadastrado' : 'aparelhos cadastrados'} · ${ativos} no site`}
+      </p>
+    </div>
+    <a href="/admin/aparelhos/novo" class="btn btn-primario"><Icone nome="mais" tamanho={18} /> Novo aparelho</a>
+  </div>
+
+  {
+    ok && (
+      <div class="alerta alerta-sucesso" role="status">
+        <Icone nome="check" />
+        <p>{ok}</p>
+      </div>
+    )
+  }
+  {
+    erro && (
+      <div class="alerta alerta-erro" role="alert">
+        <Icone nome="info" />
+        <p>Não foi possível carregar os aparelhos. Atualize a página em instantes.</p>
+      </div>
+    )
+  }
+
+  {
+    !erro && aparelhos.length === 0 && (
+      <div class="cartao vazio">
+        <h2>Nenhum aparelho cadastrado</h2>
+        <p class="suave">Cadastre o primeiro aparelho e escolha as tabelas de preço de tela e bateria dele.</p>
+        <a href="/admin/aparelhos/novo" class="btn btn-primario">
+          <Icone nome="mais" tamanho={18} /> Cadastrar aparelho
+        </a>
+      </div>
+    )
+  }
+
+  {
+    aparelhos.length > 0 && (
+      <>
+        <label class="busca">
+          <span class="visualmente-oculto">Pesquisar aparelho</span>
+          <Icone nome="busca" />
+          <input type="search" placeholder="Pesquisar aparelho…" data-busca-admin autocomplete="off" />
+        </label>
+        <div class="cartao tabela-envoltorio">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Aparelho</th>
+                <th scope="col">Tela</th>
+                <th scope="col">Bateria</th>
+                <th scope="col">
+                  <span class="visualmente-oculto">Ações</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {aparelhos.map((a) => (
+                <tr data-chave={chaveAparelho(a.nome, a.marca)} class:list={{ inativo: !a.ativo }}>
+                  <th scope="row">
+                    <span class="nome">{a.nome}</span>
+                    {!a.ativo && <span class="etiqueta oculto">Oculto</span>}
+                  </th>
+                  <td data-rotulo="Tela">
+                    {precos(a.tela)}
+                    {a.proprio.tela.length > 0 && <span class="etiqueta proprio">Próprio</span>}
+                  </td>
+                  <td data-rotulo="Bateria">
+                    {precos(a.bateria)}
+                    {a.proprio.bateria.length > 0 && <span class="etiqueta proprio">Próprio</span>}
+                  </td>
+                  <td class="acao">
+                    <a href={`/admin/aparelhos/${a.id}`} class="btn btn-secundario btn-pequeno">
+                      <Icone nome="editar" tamanho={16} /> Editar
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="sem-resultado suave" hidden data-sem-resultado>
+            Nenhum aparelho encontrado.
+          </p>
+        </div>
+      </>
+    )
+  }
+</Admin>
+
+<script>
+  import { termosBusca } from '../../lib/formato';
+
+  const campo = document.querySelector<HTMLInputElement>('[data-busca-admin]');
+  const linhas = [...document.querySelectorAll<HTMLTableRowElement>('tbody tr')];
+  const semResultado = document.querySelector<HTMLElement>('[data-sem-resultado]');
+  campo?.addEventListener('input', () => {
+    const partes = termosBusca(campo.value);
+    let visiveis = 0;
+    for (const linha of linhas) {
+      const ok = partes.every((p) => (linha.dataset.chave ?? '').includes(p));
+      linha.hidden = !ok;
+      if (ok) visiveis++;
+    }
+    if (semResultado) semResultado.hidden = visiveis > 0;
+  });
+</script>
+
+<style>
+  .topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  h1 {
+    font-size: 1.8rem;
+    margin-bottom: 0.2rem;
+  }
+  .topo p {
+    margin: 0;
+  }
+  .busca {
+    position: relative;
+    display: block;
+    margin-bottom: 1rem;
+    max-width: 28rem;
+  }
+  .busca :global(svg) {
+    position: absolute;
+    left: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--texto-suave);
+  }
+  .busca input {
+    padding-left: 2.75rem;
+  }
+  .tabela-envoltorio {
+    box-shadow: none;
+    overflow: hidden;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--borda);
+    vertical-align: middle;
+  }
+  thead th {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--texto-suave);
+    background: var(--fundo);
+  }
+  tbody tr:last-child th,
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  tbody tr[hidden] {
+    display: none;
+  }
+  .nome {
+    font-weight: 700;
+  }
+  .inativo .nome,
+  .inativo td {
+    color: var(--texto-suave);
+  }
+  .oculto {
+    margin-left: 0.5rem;
+    background: var(--aviso-claro);
+    color: #6b4a00;
+  }
+  .proprio {
+    margin-left: 0.4rem;
+    font-size: 0.7rem;
+  }
+  .acao {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .sem-resultado {
+    padding: 1rem;
+    margin: 0;
+  }
+  .vazio {
+    padding: 2rem;
+    text-align: center;
+    box-shadow: none;
+  }
+  @media (max-width: 720px) {
+    thead {
+      display: none;
+    }
+    tbody tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--borda);
+    }
+    tbody th,
+    tbody td {
+      border: 0;
+      padding: 0.15rem 0;
+    }
+    tbody td[data-rotulo] {
+      grid-column: 1;
+      font-size: 0.9rem;
+    }
+    tbody td[data-rotulo]::before {
+      content: attr(data-rotulo) ': ';
+      font-weight: 700;
+    }
+    .acao {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+      align-self: center;
+    }
+  }
+</style>

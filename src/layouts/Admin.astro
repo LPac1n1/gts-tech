@@ -1,0 +1,115 @@
+---
+import '@fontsource-variable/manrope';
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import Icone from '../components/Icone.astro';
+
+interface Props {
+  titulo: string;
+  logado?: boolean;
+}
+
+const { titulo, logado = true } = Astro.props;
+const caminho = Astro.url.pathname;
+const links = [
+  { href: '/admin', texto: 'Aparelhos', ativo: caminho === '/admin' || caminho.startsWith('/admin/aparelhos') },
+  { href: '/admin/tabelas', texto: 'Tabelas de preço', ativo: caminho.startsWith('/admin/tabelas') },
+  { href: '/admin/marcas', texto: 'Marcas', ativo: caminho === '/admin/marcas' },
+];
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{titulo} · Painel GTS Tech</title>
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+  </head>
+  <body>
+    <header class="topo-admin">
+      <div class="container barra">
+        <a href="/admin" class="logo-admin"><Logo altura={40} /><span class="etiqueta">Painel</span></a>
+        {
+          logado && (
+            <nav aria-label="Painel">
+              {links.map((l) => (
+                <a href={l.href} aria-current={l.ativo ? 'page' : undefined}>
+                  {l.texto}
+                </a>
+              ))}
+              <a href="/" target="_blank" rel="noopener">
+                Ver site
+              </a>
+              <form method="post" action="/admin/sair">
+                <button type="submit" class="sair">
+                  <Icone nome="sair" tamanho={18} /> Sair
+                </button>
+              </form>
+            </nav>
+          )
+        }
+      </div>
+    </header>
+    <main class="container conteudo-admin">
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style>
+  /* Faixa escura, como a logo. */
+  .topo-admin {
+    background: var(--escuro);
+    border-bottom: 1px solid var(--escuro-borda);
+  }
+  .barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding-block: 0.85rem;
+  }
+  .logo-admin {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    text-decoration: none;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  nav a,
+  .sair {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.8rem;
+    border-radius: 999px;
+    color: var(--prata);
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-decoration: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  nav a:hover,
+  nav a[aria-current='page'],
+  .sair:hover {
+    color: #fff;
+    background: rgb(255 255 255 / 10%);
+  }
+  nav form {
+    margin: 0;
+  }
+  .conteudo-admin {
+    padding-block: 2rem 4rem;
+  }
+</style>

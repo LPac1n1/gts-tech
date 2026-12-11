@@ -1,0 +1,185 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import Icone from '../../../components/Icone.astro';
+import FormTabela from '../../../components/admin/FormTabela.astro';
+import {
+  atualizarTabela,
+  buscarTabela,
+  ErroCatalogo,
+  excluirTabela,
+  listarMarcas,
+  listarTodos,
+  nomeTabela,
+} from '../../../lib/catalogo';
+import { lerFormTabela, valoresDaTabela, type ErrosTabela } from '../../../lib/form-aparelho';
+
+export const prerender = false;
+
+if (!Astro.locals.admin) return Astro.redirect('/admin/login', 303);
+
+const id = Number(Astro.params.id);
+if (!Number.isInteger(id) || id <= 0) return Astro.redirect('/admin/tabelas', 303);
+
+const tabela = await buscarTabela(id);
+if (!tabela) return Astro.redirect('/admin/tabelas', 303);
+const [marcas, todos] = await Promise.all([listarMarcas(), listarTodos()]);
+const campo = tabela.servico === 'tela' ? 'tabelaTelaId' : 'tabelaBateriaId';
+const aparelhos = todos.filter((a) => a[campo] === id);
+const comPrecoProprio = aparelhos.filter((a) => a.proprio[tabela.servico].length > 0);
+
+let valores = valoresDaTabela(tabela);
+let erros: ErrosTabela = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (form.get('acao') === 'excluir') {
+    try {
+      await excluirTabela(id);
+      return Astro.redirect('/admin/tabelas?ok=excluida', 303);
+    } catch (e) {
+      if (e instanceof ErroCatalogo) erros = { geral: e.message };
+      else {
+        console.error('Erro ao excluir tabela', e);
+        erros = { geral: 'Não foi possível excluir agora. Tente de novo.' };
+      }
+    }
+  } else {
+    const lido = lerFormTabela(form, tabela.servico, marcas);
+    valores = lido.valores;
+    erros = lido.erros;
+    if (lido.dados) {
+      try {
+        await atualizarTabela(id, lido.dados);
+        return Astro.redirect('/admin/tabelas?ok=salva', 303);
+      } catch (e) {
+        if (e instanceof ErroCatalogo) erros = { geral: e.message };
+        else {
+          console.error('Erro ao salvar tabela', e);
+          erros = { geral: 'Não foi possível salvar agora. Tente de novo.' };
+        }
+      }
+    }
+  }
+  if (Object.keys(erros).length) Astro.response.status = 422;
+}
+---
+
+<Admin titulo={`Editar ${nomeTabela(tabela)}`}>
+  <a href="/admin/tabelas" class="voltar"><Icone nome="voltar" tamanho={18} /> Tabelas de preço</a>
+  <h1>{nomeTabela(tabela)}</h1>
+
+  <FormTabela valores={valores} erros={erros} marcas={marcas} textoBotao="Salvar tabela" />
+
+  <section class="cartao uso">
+    <h2>
+      {
+        aparelhos.length === 0
+          ? 'Nenhum aparelho usa esta tabela'
+          : `${aparelhos.length} ${aparelhos.length === 1 ? 'aparelho usa' : 'aparelhos usam'} esta tabela`
+      }
+    </h2>
+    {
+      comPrecoProprio.length > 0 && (
+        <p class="suave">
+          {comPrecoProprio.length === 1 ? 'Um deles tem' : `${comPrecoProprio.length} deles têm`} preço próprio e não
+          muda com a tabela (marcado abaixo).
+        </p>
+      )
+    }
+    {
+      aparelhos.length > 0 && (
+        <ul>
+          {aparelhos.map((a) => (
+            <li>
+              <a href={`/admin/aparelhos/${a.id}`}>{a.nome}</a>
+              {a.proprio[tabela.servico].length > 0 && <span class="etiqueta">Preço próprio</span>}
+              {!a.ativo && <span class="etiqueta oculto">Oculto</span>}
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </section>
+
+  <form
+    method="post"
+    class="excluir"
+    data-confirmar={`Excluir a tabela ${nomeTabela(tabela)}? Isso não pode ser desfeito.`}
+  >
+    <input type="hidden" name="acao" value="excluir" />
+    <button
+      type="submit"
+      class="btn btn-fantasma btn-pequeno perigo"
+      disabled={aparelhos.length > 0}
+    >
+      <Icone nome="lixeira" tamanho={18} /> Excluir tabela
+    </button>
+    {aparelhos.length > 0 && <span class="suave">Para excluir, troque antes a tabela dos aparelhos acima.</span>}
+  </form>
+</Admin>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-confirmar]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      if (!window.confirm(form.dataset.confirmar ?? 'Tem certeza?')) e.preventDefault();
+    });
+  });
+</script>
+
+<style>
+  .voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 700;
+    text-decoration: none;
+    margin-bottom: 1rem;
+  }
+  h1 {
+    font-size: 1.8rem;
+  }
+  .uso {
+    max-width: 44rem;
+    margin-top: 1.5rem;
+    padding: 1.25rem 1.5rem;
+    box-shadow: none;
+  }
+  .uso h2 {
+    font-size: 1.1rem;
+    margin-bottom: 0.5rem;
+  }
+  .uso ul {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    columns: 2 14rem;
+    column-gap: 1.5rem;
+  }
+  .uso li {
+    padding: 0.2rem 0;
+    break-inside: avoid;
+    font-size: 0.95rem;
+  }
+  .uso .etiqueta {
+    margin-left: 0.35rem;
+    font-size: 0.7rem;
+  }
+  .oculto {
+    background: var(--aviso-claro);
+    color: #6b4a00;
+  }
+  .excluir {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-top: 1.5rem;
+    font-size: 0.9rem;
+  }
+  .perigo {
+    color: var(--perigo);
+  }
+  .perigo:hover:not(:disabled) {
+    background: var(--perigo-claro);
+  }
+</style>

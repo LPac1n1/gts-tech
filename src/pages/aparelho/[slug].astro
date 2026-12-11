@@ -1,0 +1,164 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icone from '../../components/Icone.astro';
+import OpcoesServico from '../../components/OpcoesServico.astro';
+import { buscarPorSlug, type Aparelho } from '../../lib/catalogo';
+import { formatarPreco } from '../../lib/formato';
+import { linkWhatsapp, negocio } from '../../lib/negocio';
+
+export const prerender = false;
+
+const slug = Astro.params.slug ?? '';
+if (!/^[a-z0-9-]{1,80}$/.test(slug)) {
+  return new Response(null, { status: 404, statusText: 'Not found' });
+}
+
+let aparelho: Aparelho | null = null;
+try {
+  aparelho = await buscarPorSlug(slug);
+} catch (erro) {
+  console.error('Erro ao carregar o aparelho', erro);
+  return new Response('Não foi possível carregar esta página agora. Tente novamente em alguns minutos.', {
+    status: 503,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}
+if (!aparelho) {
+  return new Response(null, { status: 404, statusText: 'Not found' });
+}
+
+const menorTela = aparelho.tela[0]?.valor;
+const menorBateria = aparelho.bateria[0]?.valor;
+const resumo = [
+  menorTela !== undefined ? `troca de tela a partir de ${formatarPreco(menorTela)}` : null,
+  menorBateria !== undefined ? `troca de bateria a partir de ${formatarPreco(menorBateria)}` : null,
+]
+  .filter(Boolean)
+  .join(' e ');
+const descricao = `${aparelho.nome}: ${resumo || 'troca de tela e bateria'}. ${negocio.garantiaMeses} meses de garantia, retirada e entrega na ${negocio.regiaoResumo}. Orçamento pelo WhatsApp.`;
+---
+
+<Base titulo={`Troca de tela e bateria ${aparelho.nome}`} descricao={descricao}>
+  <section class="secao">
+    <div class="container estreito">
+      <nav class="trilha" aria-label="Você está em">
+        <a href="/servicos">Serviços</a>
+        <span aria-hidden="true">/</span>
+        <span>{aparelho.marca}</span>
+      </nav>
+
+      <h1>{aparelho.nome}</h1>
+      <p class="suave intro">Escolha o serviço e adicione ao seu orçamento. Você pode adicionar mais de um.</p>
+
+      <div class="servicos">
+        <section class="cartao bloco">
+          <h2><span class="icone-redondo"><Icone nome="celular" /></span> Troca de tela</h2>
+          <OpcoesServico aparelho={aparelho} servico="tela" />
+        </section>
+        <section class="cartao bloco">
+          <h2><span class="icone-redondo"><Icone nome="bateria" /></span> Troca de bateria</h2>
+          <OpcoesServico aparelho={aparelho} servico="bateria" />
+        </section>
+      </div>
+
+      <div class="cartao outro">
+        <div>
+          <h2>Outro problema nesse aparelho?</h2>
+          <p class="suave">Não carrega, sem som, câmera, molhou… Descreva o que está acontecendo e avaliamos.</p>
+        </div>
+        <a class="btn btn-secundario" href={`/outros-servicos?aparelho=${encodeURIComponent(aparelho.nome)}`}>
+          Descrever o problema <Icone nome="seta" tamanho={18} />
+        </a>
+      </div>
+
+      <ul class="selos suave">
+        <li><Icone nome="escudo" tamanho={18} /> {negocio.garantiaMeses} meses de garantia da peça</li>
+        <li><Icone nome="entrega" tamanho={18} /> Retirada e entrega na região</li>
+        <li>
+          <Icone nome="whatsapp" tamanho={18} />
+          <a
+            href={linkWhatsapp(`Olá! Tenho uma dúvida sobre o conserto do ${aparelho.nome}.`)}
+            target="_blank"
+            rel="noopener">Dúvidas? Fale no WhatsApp</a
+          >
+        </li>
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import '../../scripts/botoes-adicionar';
+</script>
+
+<style>
+  .estreito {
+    max-width: 760px;
+  }
+  .trilha {
+    display: flex;
+    gap: 0.5rem;
+    font-size: 0.925rem;
+    font-weight: 600;
+    color: var(--texto-suave);
+    margin-bottom: 1rem;
+  }
+  .trilha a {
+    text-decoration: none;
+  }
+  .intro {
+    font-size: 1.05rem;
+  }
+  .servicos {
+    display: grid;
+    gap: 1rem;
+    margin: 1.75rem 0 1rem;
+  }
+  .bloco {
+    padding: 1.25rem;
+    box-shadow: none;
+  }
+  .bloco h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+  }
+  .bloco .icone-redondo {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 12px;
+  }
+  .outro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem;
+    box-shadow: none;
+  }
+  .outro h2 {
+    font-size: 1.1rem;
+    margin-bottom: 0.25rem;
+  }
+  .outro p {
+    margin: 0;
+  }
+  .selos {
+    list-style: none;
+    padding: 0;
+    margin: 1.5rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.5rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .selos li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+</style>

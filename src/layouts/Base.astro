@@ -1,0 +1,81 @@
+---
+import '@fontsource-variable/manrope';
+import '../styles/global.css';
+import Cabecalho from '../components/Cabecalho.astro';
+import Rodape from '../components/Rodape.astro';
+import { negocio } from '../lib/negocio';
+
+interface Props {
+  titulo: string;
+  descricao: string;
+  imagem?: string;
+  semIndice?: boolean;
+  dadosEstruturados?: Record<string, unknown>;
+}
+
+const { titulo, descricao, imagem = '/img/compartilhar-gts-tech.jpg', semIndice = false, dadosEstruturados } = Astro.props;
+const base = Astro.site ?? new URL(negocio.site);
+// Páginas geradas no build chegam como "/servicos.html" e "/index.html"; o endereço público é sem ".html".
+const caminho = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/');
+const canonico = new URL(caminho, base).href;
+const tituloCompleto = titulo.includes(negocio.nome) ? titulo : `${titulo} | ${negocio.nome}`;
+const urlImagem = new URL(imagem, base).href;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descricao} />
+    <link rel="canonical" href={canonico} />
+    {semIndice && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/icone-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#05070c" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content={negocio.nome} />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descricao} />
+    <meta property="og:url" content={canonico} />
+    <meta property="og:image" content={urlImagem} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    {dadosEstruturados && <script type="application/ld+json" set:html={JSON.stringify(dadosEstruturados)} />}
+  </head>
+  <body>
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <Cabecalho />
+    <main id="conteudo">
+      <slot />
+    </main>
+    <Rodape />
+
+    <script>
+      import { aoMudar, atualizarContadores } from '../scripts/orcamento';
+      atualizarContadores();
+      aoMudar(atualizarContadores);
+    </script>
+  </body>
+</html>
+
+<style>
+  .pular {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    background: var(--texto);
+    color: #fff;
+    font-weight: 700;
+  }
+  .pular:focus {
+    top: 1rem;
+  }
+</style>

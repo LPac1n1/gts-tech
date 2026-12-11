@@ -1,0 +1,63 @@
+---
+import BuscaCatalogo from './BuscaCatalogo.astro';
+import Icone from './Icone.astro';
+import { listarAtivos, marcasDe, memorizar, precosGerais, type Aparelho, type Opcao, type Servico } from '../lib/catalogo';
+import { htmlListaAparelhos } from '../lib/html-catalogo';
+import { linkWhatsapp } from '../lib/negocio';
+
+interface Props {
+  servico: Servico;
+}
+
+const { servico } = Astro.props;
+const nomeServico = servico === 'tela' ? 'troca de tela' : 'troca de bateria';
+
+let aparelhos: Aparelho[] = [];
+let geral: Opcao[] = [];
+let listaHtml = '';
+let falhou = false;
+try {
+  [aparelhos, geral] = await Promise.all([listarAtivos(), precosGerais().then((g) => g[servico])]);
+  // Montada uma vez por recarga do catálogo e reaproveitada nas visitas seguintes.
+  listaHtml = await memorizar(`lista-${servico}`, (c) =>
+    htmlListaAparelhos(
+      c.aparelhos.filter((a) => a.ativo),
+      servico,
+    ),
+  );
+} catch (erro) {
+  console.error('Erro ao carregar o catálogo', erro);
+  falhou = true;
+  Astro.response.status = 503;
+}
+const marcas = marcasDe(aparelhos);
+---
+
+{
+  falhou ? (
+    <div class="alerta alerta-erro" role="alert">
+      <Icone nome="info" />
+      <p>
+        Não conseguimos carregar os preços agora. Tente de novo em alguns minutos ou{' '}
+        <a href={linkWhatsapp(`Olá! Queria um orçamento de ${nomeServico}.`)} target="_blank" rel="noopener">
+          peça seu orçamento pelo WhatsApp
+        </a>
+        .
+      </p>
+    </div>
+  ) : aparelhos.length === 0 ? (
+    <div class="alerta alerta-info">
+      <Icone nome="info" />
+      <p>
+        Estamos cadastrando os preços. Enquanto isso, <a href="/outros-servicos">peça seu orçamento</a> informando o
+        modelo do aparelho, ou{' '}
+        <a href={linkWhatsapp(`Olá! Queria um orçamento de ${nomeServico}.`)} target="_blank" rel="noopener">
+          chame no WhatsApp
+        </a>
+        .
+      </p>
+    </div>
+  ) : (
+    <BuscaCatalogo servico={servico} total={aparelhos.length} marcas={marcas} geral={geral} listaHtml={listaHtml} />
+  )
+}

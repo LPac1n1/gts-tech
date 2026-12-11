@@ -1,0 +1,30 @@
+---
+// Marca da GTS Tech (GTS + celular + TECH), sem o anel do selo. A arte é clara: use só sobre fundo escuro.
+// Arquivos gerados de design/logo-gts-tech-original.webp por design/gerar-logo.py.
+interface Props {
+  /** Altura em pixels. */
+  altura?: number;
+}
+
+const { altura = 56 } = Astro.props;
+const largura = Math.round((altura * 197) / 112);
+---
+
+<img
+  class="logo"
+  src="/img/logo-gts-tech.webp"
+  srcset="/img/logo-gts-tech.webp 197w, /img/logo-gts-tech@3x.webp 296w"
+  sizes={`${largura}px`}
+  width={largura}
+  height={altura}
+  alt="GTS Tech"
+  decoding="async"
+/>
+
+<style>
+  .logo {
+    display: block;
+    flex: none;
+    max-width: none;
+  }
+</style>

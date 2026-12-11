@@ -1,0 +1,170 @@
+---
+import Base from '../layouts/Base.astro';
+import Icone from '../components/Icone.astro';
+import { linkWhatsapp } from '../lib/negocio';
+---
+
+<Base
+  titulo="Outros serviços: descreva o problema do seu celular"
+  descricao="Celular não carrega, sem som, molhou ou com outro defeito? Descreva o problema, monte seu orçamento e receba a avaliação pelo WhatsApp."
+>
+  <section class="secao">
+    <div class="container estreito">
+      <a class="voltar" href="/servicos"><Icone nome="voltar" tamanho={18} /> Serviços</a>
+      <h1>Outros serviços</h1>
+      <p class="suave intro">
+        Não sabe o que o aparelho tem, ou o problema não é tela nem bateria? Conte pra gente: avaliamos e respondemos
+        pelo WhatsApp com o orçamento.
+      </p>
+
+      <form class="cartao formulario" data-form-outros novalidate>
+        <div class="campo">
+          <label for="aparelho">Marca e modelo do aparelho</label>
+          <input
+            id="aparelho"
+            name="aparelho"
+            type="text"
+            maxlength="80"
+            required
+            placeholder="Ex.: Motorola Moto G15"
+            autocomplete="off"
+            aria-describedby="erro-aparelho"
+          />
+          <p class="erro-campo" id="erro-aparelho" hidden>Informe a marca e o modelo.</p>
+        </div>
+
+        <div class="campo">
+          <label for="descricao">O que está acontecendo?</label>
+          <textarea
+            id="descricao"
+            name="descricao"
+            maxlength="500"
+            required
+            placeholder="Ex.: Meu celular parou de carregar"
+            aria-describedby="dica-descricao erro-descricao"></textarea>
+          <p class="dica" id="dica-descricao">Conte o que aconteceu: se caiu, molhou, quando começou… (até 500 caracteres)</p>
+          <p class="erro-campo" id="erro-descricao" hidden>Descreva o problema em poucas palavras.</p>
+        </div>
+
+        <button type="submit" class="btn btn-primario btn-bloco">
+          <Icone nome="mais" tamanho={18} /> Adicionar ao orçamento
+        </button>
+      </form>
+
+      <div class="cartao sucesso" hidden data-sucesso tabindex="-1">
+        <span class="icone-redondo verde"><Icone nome="check" tamanho={26} /></span>
+        <h2>Adicionado ao orçamento</h2>
+        <p class="suave">Quer incluir outro serviço ou já finalizar?</p>
+        <div class="acoes">
+          <a class="btn btn-primario" href="/orcamento">Ver orçamento e finalizar <Icone nome="seta" tamanho={18} /></a>
+          <button type="button" class="btn btn-secundario" data-adicionar-outro>Adicionar outro problema</button>
+        </div>
+      </div>
+
+      <noscript>
+        <p class="alerta alerta-aviso">
+          Para montar o orçamento, ative o JavaScript do navegador, ou{' '}
+          <a href={linkWhatsapp('Olá! Queria um orçamento para o meu celular.')}>fale direto no WhatsApp</a>.
+        </p>
+      </noscript>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { adicionarItem, mostrarAviso } from '../scripts/orcamento';
+
+  const form = document.querySelector<HTMLFormElement>('[data-form-outros]')!;
+  const sucesso = document.querySelector<HTMLElement>('[data-sucesso]')!;
+  const campoAparelho = form.querySelector<HTMLInputElement>('#aparelho')!;
+  const campoDescricao = form.querySelector<HTMLTextAreaElement>('#descricao')!;
+
+  const sugerido = new URLSearchParams(location.search).get('aparelho');
+  if (sugerido) campoAparelho.value = sugerido.slice(0, 80);
+
+  const limpar = (texto: string) => texto.replace(/\s+/g, ' ').trim();
+
+  function validar(campo: HTMLInputElement | HTMLTextAreaElement, minimo: number): boolean {
+    const ok = limpar(campo.value).length >= minimo;
+    campo.setAttribute('aria-invalid', String(!ok));
+    document.getElementById(`erro-${campo.id}`)!.hidden = ok;
+    return ok;
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const okAparelho = validar(campoAparelho, 2);
+    const okDescricao = validar(campoDescricao, 3);
+    if (!okAparelho || !okDescricao) {
+      (okAparelho ? campoDescricao : campoAparelho).focus();
+      return;
+    }
+    const adicionou = adicionarItem({
+      id: `outro:${Date.now().toString(36)}`,
+      servico: 'outro',
+      aparelho: limpar(campoAparelho.value).slice(0, 80),
+      descricao: campoDescricao.value.trim().slice(0, 500),
+      valor: null,
+    });
+    if (!adicionou) {
+      mostrarAviso('Seu orçamento já tem muitos itens. Finalize este antes de adicionar mais.');
+      return;
+    }
+    form.reset();
+    form.hidden = true;
+    sucesso.hidden = false;
+    sucesso.focus();
+  });
+
+  document.querySelector('[data-adicionar-outro]')!.addEventListener('click', () => {
+    sucesso.hidden = true;
+    form.hidden = false;
+    campoAparelho.focus();
+  });
+</script>
+
+<style>
+  .estreito {
+    max-width: 680px;
+  }
+  .voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 1.25rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .intro {
+    font-size: 1.05rem;
+    margin-bottom: 1.75rem;
+  }
+  .formulario {
+    padding: clamp(1.25rem, 4vw, 2rem);
+  }
+  .formulario[hidden],
+  .sucesso[hidden] {
+    display: none;
+  }
+  .sucesso {
+    padding: 2rem 1.5rem;
+    text-align: center;
+  }
+  .sucesso:focus {
+    outline: none;
+  }
+  .sucesso h2 {
+    margin-top: 1rem;
+    font-size: 1.4rem;
+  }
+  .verde {
+    background: var(--sucesso-claro);
+    color: var(--whatsapp);
+  }
+  .acoes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+</style>

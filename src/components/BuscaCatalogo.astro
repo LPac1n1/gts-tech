@@ -1,0 +1,397 @@
+---
+import Icone from './Icone.astro';
+import '../styles/opcoes.css';
+import type { Opcao, Servico } from '../lib/catalogo';
+import { formatarPreco, SLUG_OUTRO } from '../lib/formato';
+import { linkWhatsapp } from '../lib/negocio';
+
+interface Props {
+  servico: Servico;
+  /** Quantidade de aparelhos na lista. */
+  total: number;
+  marcas: string[];
+  /** Preços de "Outras marcas", para aparelho que não está na lista. */
+  geral: Opcao[];
+  /** HTML dos cartões da lista, de htmlListaAparelhos (src/lib/html-catalogo.ts). */
+  listaHtml: string;
+}
+
+const { servico, total, marcas, geral, listaHtml } = Astro.props;
+const nomeServico = servico === 'tela' ? 'troca de tela' : 'troca de bateria';
+const nomeBase = servico === 'tela' ? 'Tela' : 'Bateria';
+---
+
+<div class="busca" data-busca-catalogo data-nome-servico={nomeServico}>
+  <div class="controles">
+    <label class="campo-busca">
+      <span class="visualmente-oculto">Pesquisar modelo do celular</span>
+      <Icone nome="busca" tamanho={22} />
+      <input
+        type="search"
+        name="q"
+        placeholder="Digite o modelo. Ex.: A15, Moto G15, iPhone 11"
+        autocomplete="off"
+        enterkeyhint="search"
+        data-campo-busca
+      />
+    </label>
+
+    {
+      marcas.length > 1 && (
+        <fieldset class="marcas">
+          <legend class="visualmente-oculto">Filtrar por marca</legend>
+          <label>
+            <input type="radio" name="marca" value="" checked data-filtro-marca />
+            <span>Todas</span>
+          </label>
+          {marcas.map((m) => (
+            <label>
+              <input type="radio" name="marca" value={m} data-filtro-marca />
+              <span>{m}</span>
+            </label>
+          ))}
+        </fieldset>
+      )
+    }
+  </div>
+
+  <p class="contagem suave" aria-live="polite" data-contagem>
+    {total} {total === 1 ? 'aparelho' : 'aparelhos'}
+  </p>
+
+  {/* Montada como texto (src/lib/html-catalogo.ts) para caber no limite de processamento do plano grátis. */}
+  <ul class="lista"><Fragment set:html={listaHtml} /></ul>
+
+  <div class="vazio cartao" hidden data-vazio>
+    <span class="icone-redondo"><Icone nome="busca" tamanho={24} /></span>
+    <h2>Não encontramos “<span data-termo></span>”</h2>
+    <p class="suave">
+      Confira se o modelo está escrito certo. Se o seu aparelho não estiver na lista, peça um orçamento de{' '}
+      {nomeServico} mesmo assim: respondemos pelo WhatsApp.
+    </p>
+    {
+      geral.length > 0 && (
+        <div class="outro-aparelho" data-outro>
+          <h3>Celular Android de outra marca?</h3>
+          <p class="suave">
+            Para aparelhos Android que não estão na lista, o valor de referência é este. Escreva a marca e o modelo e
+            adicione ao orçamento.
+          </p>
+          <div class="campo">
+            <label for={`outro-nome-${servico}`}>Marca e modelo do celular</label>
+            <input
+              id={`outro-nome-${servico}`}
+              type="text"
+              maxlength="60"
+              autocomplete="off"
+              placeholder="Ex.: LG K62"
+              data-outro-nome
+            />
+            <p class="erro-campo" hidden data-outro-erro>
+              Escreva a marca e o modelo do celular.
+            </p>
+          </div>
+          <ul class="opcoes-outro">
+            {geral.map((o) => (
+              <li>
+                <span class="tipo">{o.opcao ? `${nomeBase} ${o.opcao}` : nomeServico}</span>
+                <strong class="valor">{formatarPreco(o.valor)}</strong>
+                <button
+                  type="button"
+                  class="btn btn-primario btn-pequeno"
+                  data-adicionar
+                  data-servico={servico}
+                  data-slug={SLUG_OUTRO}
+                  data-aparelho=""
+                  data-opcao={o.opcao}
+                  data-valor={o.valor}
+                  aria-label={`Adicionar ${nomeServico}${o.opcao ? ` ${o.opcao}` : ''} ao orçamento`}
+                >
+                  <Icone nome="mais" tamanho={18} /> Adicionar
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+    <div class="acoes-vazio">
+      <a class="btn btn-primario" href="/outros-servicos" data-link-outros>Pedir orçamento do meu aparelho</a>
+      <a class="btn btn-secundario" href={linkWhatsapp()} target="_blank" rel="noopener" data-link-whatsapp>
+        <Icone nome="whatsapp" /> Perguntar no WhatsApp
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+  import '../scripts/botoes-adicionar';
+  import { linkWhatsapp } from '../lib/negocio';
+  import { chaveBusca, termosBusca } from '../lib/formato';
+
+  const raiz = document.querySelector<HTMLElement>('[data-busca-catalogo]');
+  if (raiz) {
+    const campo = raiz.querySelector<HTMLInputElement>('[data-campo-busca]')!;
+    const filtros = [...raiz.querySelectorAll<HTMLInputElement>('[data-filtro-marca]')];
+    const itens = [...raiz.querySelectorAll<HTMLElement>('.aparelho')];
+    const contagem = raiz.querySelector<HTMLElement>('[data-contagem]')!;
+    const vazio = raiz.querySelector<HTMLElement>('[data-vazio]')!;
+    const termo = raiz.querySelector<HTMLElement>('[data-termo]')!;
+    const linkOutros = raiz.querySelector<HTMLAnchorElement>('[data-link-outros]')!;
+    const linkZap = raiz.querySelector<HTMLAnchorElement>('[data-link-whatsapp]')!;
+    const servico = raiz.dataset.nomeServico ?? 'conserto';
+
+    // Bloco "outra marca": o nome digitado vai para os botões de adicionar.
+    const outro = raiz.querySelector<HTMLElement>('[data-outro]');
+    const outroNome = outro?.querySelector<HTMLInputElement>('[data-outro-nome]');
+    const outroErro = outro?.querySelector<HTMLElement>('[data-outro-erro]');
+    let outroEditado = false;
+    const definirNomeOutro = (nome: string) => {
+      outro?.querySelectorAll<HTMLButtonElement>('[data-adicionar]').forEach((b) => (b.dataset.aparelho = nome));
+    };
+    outroNome?.addEventListener('input', () => {
+      outroEditado = true;
+      definirNomeOutro(outroNome.value.replace(/\s+/g, ' ').trim());
+      if (outroErro) outroErro.hidden = true;
+    });
+    // Antes do clique chegar ao carrinho: sem nome, avisa e não adiciona.
+    outro?.addEventListener(
+      'click',
+      (e) => {
+        if (!(e.target as Element).closest('[data-adicionar]') || !outroNome) return;
+        if (outroNome.value.trim().length >= 2) return;
+        e.stopPropagation();
+        if (outroErro) outroErro.hidden = false;
+        outroNome.focus();
+      },
+      true,
+    );
+
+    const aplicar = () => {
+      const texto = campo.value.trim();
+      const partes = termosBusca(texto);
+      const marca = filtros.find((f) => f.checked)?.value ?? '';
+      let visiveis = 0;
+      for (const item of itens) {
+        const chave = item.dataset.chave ?? '';
+        const ok = (!marca || item.dataset.marca === marca) && partes.every((p) => chave.includes(p));
+        item.hidden = !ok;
+        if (ok) visiveis++;
+      }
+      contagem.textContent =
+        visiveis === 0 ? 'Nenhum aparelho encontrado' : `${visiveis} ${visiveis === 1 ? 'aparelho' : 'aparelhos'}`;
+      vazio.hidden = visiveis > 0;
+      if (visiveis === 0) {
+        termo.textContent = texto || marca;
+        const aparelho = texto ? `${marca && !chaveBusca(texto).includes(chaveBusca(marca)) ? `${marca} ` : ''}${texto}` : marca;
+        linkOutros.href = `/outros-servicos?aparelho=${encodeURIComponent(aparelho)}`;
+        linkZap.href = linkWhatsapp(`Olá! Queria um orçamento de ${servico} para o ${aparelho}.`);
+        if (outroNome && !outroEditado) {
+          outroNome.value = aparelho;
+          definirNomeOutro(aparelho);
+        }
+      }
+      const url = new URL(location.href);
+      if (texto) url.searchParams.set('q', texto);
+      else url.searchParams.delete('q');
+      history.replaceState(null, '', url);
+    };
+
+    const inicial = new URLSearchParams(location.search).get('q');
+    if (inicial) campo.value = inicial.slice(0, 60);
+    campo.addEventListener('input', aplicar);
+    filtros.forEach((f) => f.addEventListener('change', aplicar));
+    aplicar();
+  }
+</script>
+
+<style>
+  .controles {
+    display: grid;
+    gap: 0.9rem;
+    margin-bottom: 1rem;
+  }
+  .campo-busca {
+    position: relative;
+    display: block;
+  }
+  .campo-busca :global(svg) {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--texto-suave);
+    pointer-events: none;
+  }
+  .campo-busca input {
+    min-height: 3.5rem;
+    padding-left: 3rem;
+    font-size: 1.05rem;
+    border-radius: 16px;
+    box-shadow: var(--sombra);
+  }
+  .marcas {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .marcas label {
+    cursor: pointer;
+  }
+  .marcas input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .marcas span {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--borda-forte);
+    background: var(--superficie);
+    font-weight: 700;
+    font-size: 0.925rem;
+  }
+  .marcas input:checked + span {
+    background: var(--texto);
+    border-color: var(--texto);
+    color: #fff;
+  }
+  .marcas input:focus-visible + span {
+    outline: 3px solid var(--marca);
+    outline-offset: 2px;
+  }
+  .contagem {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 0.9rem;
+  }
+  .lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.9rem;
+  }
+  .lista :global(.aparelho) {
+    padding: 1.1rem;
+    box-shadow: none;
+    display: grid;
+    gap: 0.8rem;
+    align-content: start;
+  }
+  .lista :global(.aparelho[hidden]) {
+    display: none;
+  }
+  .lista :global(.nome) {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--texto);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+  .lista :global(.nome:hover) {
+    color: var(--marca);
+    text-decoration: underline;
+  }
+  .vazio {
+    padding: 2rem 1.5rem;
+    text-align: center;
+    box-shadow: none;
+  }
+  .vazio[hidden] {
+    display: none;
+  }
+  .vazio h2 {
+    font-size: 1.3rem;
+    margin-top: 1rem;
+    word-break: break-word;
+  }
+  .vazio p {
+    max-width: 32rem;
+    margin-inline: auto;
+  }
+  .outro-aparelho {
+    max-width: 30rem;
+    margin: 1.5rem auto 0;
+    padding: 1rem;
+    border-radius: var(--raio);
+    background: var(--fundo);
+    text-align: left;
+  }
+  .outro-aparelho h3 {
+    font-size: 1.05rem;
+    margin-bottom: 0.35rem;
+  }
+  .outro-aparelho p {
+    margin-inline: 0;
+  }
+  .outro-aparelho .campo {
+    margin: 0.75rem 0;
+  }
+  .opcoes-outro {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .opcoes-outro li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.55rem 0.55rem 0.55rem 0.9rem;
+    border-radius: 12px;
+    background: var(--superficie);
+  }
+  .opcoes-outro .btn {
+    grid-column: 1 / -1;
+  }
+  .opcoes-outro .tipo {
+    font-weight: 600;
+    color: var(--texto-suave);
+    font-size: 0.95rem;
+  }
+  .opcoes-outro .valor {
+    font-size: 1.1rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .acoes-vazio {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
+  @media (min-width: 520px) {
+    .outro-aparelho {
+      padding: 1.25rem;
+    }
+    .opcoes-outro li {
+      grid-template-columns: 1fr auto auto;
+    }
+    .opcoes-outro .btn {
+      grid-column: auto;
+    }
+  }
+  @media (max-width: 519px) {
+    .vazio {
+      padding: 1.5rem 1rem;
+    }
+  }
+  @media (min-width: 760px) {
+    .lista {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 1100px) {
+    .lista {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

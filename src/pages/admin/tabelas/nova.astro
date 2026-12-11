@@ -1,0 +1,55 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import Icone from '../../../components/Icone.astro';
+import FormTabela from '../../../components/admin/FormTabela.astro';
+import { criarTabela, ErroCatalogo, listarMarcas, type Servico } from '../../../lib/catalogo';
+import { lerFormTabela, tabelaVazia, type ErrosTabela } from '../../../lib/form-aparelho';
+
+export const prerender = false;
+
+if (!Astro.locals.admin) return Astro.redirect('/admin/login', 303);
+
+const servico: Servico = Astro.url.searchParams.get('servico') === 'bateria' ? 'bateria' : 'tela';
+const marcas = await listarMarcas();
+let valores = tabelaVazia(servico, Astro.url.searchParams.get('marca') ?? '');
+let erros: ErrosTabela = {};
+
+if (Astro.request.method === 'POST') {
+  const lido = lerFormTabela(await Astro.request.formData(), servico, marcas);
+  valores = lido.valores;
+  erros = lido.erros;
+  if (lido.dados) {
+    try {
+      await criarTabela(lido.dados);
+      return Astro.redirect('/admin/tabelas?ok=criada', 303);
+    } catch (e) {
+      if (e instanceof ErroCatalogo) erros = { geral: e.message };
+      else {
+        console.error('Erro ao criar tabela', e);
+        erros = { geral: 'Não foi possível salvar agora. Tente de novo.' };
+      }
+    }
+  }
+  if (Object.keys(erros).length) Astro.response.status = 422;
+}
+---
+
+<Admin titulo="Nova tabela de preço">
+  <a href="/admin/tabelas" class="voltar"><Icone nome="voltar" tamanho={18} /> Tabelas de preço</a>
+  <h1>Nova tabela de {servico === 'tela' ? 'tela' : 'bateria'}</h1>
+  <FormTabela valores={valores} erros={erros} marcas={marcas} textoBotao="Criar tabela" />
+</Admin>
+
+<style>
+  .voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 700;
+    text-decoration: none;
+    margin-bottom: 1rem;
+  }
+  h1 {
+    font-size: 1.8rem;
+  }
+</style>

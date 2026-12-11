@@ -1,0 +1,171 @@
+---
+import Icone from './Icone.astro';
+import { bairrosPorExtenso, linkWhatsapp, negocio } from '../lib/negocio';
+
+const ano = new Date().getFullYear();
+---
+
+<footer class="rodape">
+  <div class="container colunas">
+    <div class="marca">
+      <img
+        class="selo"
+        src="/img/logo-gts-tech-selo.webp"
+        width="140"
+        height="140"
+        alt="GTS Tech, assistência técnica. Seu dispositivo sempre em boas mãos"
+        loading="lazy"
+        decoding="async"
+      />
+      <p>
+        {negocio.descricaoCurta} na {negocio.regiaoResumo}. Troca de tela, bateria e outros reparos, com retirada e
+        entrega.
+      </p>
+    </div>
+
+    <div>
+      <h2>Contato</h2>
+      <ul>
+        <li>
+          <a href={linkWhatsapp('Olá! Vim pelo site da GTS Tech.')} target="_blank" rel="noopener">
+            <Icone nome="whatsapp" tamanho={18} /> WhatsApp {negocio.telefone}
+          </a>
+        </li>
+        <li>
+          <a href={negocio.googleMaps} target="_blank" rel="noopener">
+            <Icone nome="estrela" tamanho={18} /> Avaliações no Google
+          </a>
+        </li>
+        {
+          negocio.instagram && (
+            <li>
+              <a href={negocio.instagram} target="_blank" rel="noopener">
+                Instagram
+              </a>
+            </li>
+          )
+        }
+      </ul>
+    </div>
+
+    <div>
+      <h2>Atendimento</h2>
+      <ul>
+        <li><Icone nome="relogio" tamanho={18} /> {negocio.horario}</li>
+        <li><Icone nome="local" tamanho={18} /> {bairrosPorExtenso()} e região</li>
+      </ul>
+    </div>
+
+    <div>
+      <h2>Serviços</h2>
+      <ul>
+        <li><a href="/troca-de-tela">Troca de tela</a></li>
+        <li><a href="/troca-de-bateria">Troca de bateria</a></li>
+        <li><a href="/outros-servicos">Outros serviços</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="container final">
+    <p>
+      © {ano} {negocio.nome}{negocio.cnpj && <> · CNPJ {negocio.cnpj}</>}
+    </p>
+    <p>Os preços do site são estimativas e são confirmados no atendimento pelo WhatsApp.</p>
+  </div>
+</footer>
+
+<style>
+  /* Preto da logo, com a linha no degradê azul e prata do anel. */
+  .rodape {
+    position: relative;
+    background: var(--escuro);
+    color: #c4cddc;
+    padding-top: 3.5rem;
+    margin-top: auto;
+    font-size: 0.95rem;
+  }
+  .colunas {
+    display: grid;
+    gap: 2.25rem;
+    grid-template-columns: 1fr;
+    padding-bottom: 2.5rem;
+  }
+  .rodape::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: var(--gradiente-marca);
+  }
+  .selo {
+    width: 140px;
+    height: 140px;
+  }
+  .marca p {
+    margin-top: 1rem;
+    max-width: 22rem;
+  }
+  h2 {
+    color: #fff;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.65rem;
+  }
+  li {
+    display: flex;
+    gap: 0.55rem;
+    align-items: flex-start;
+  }
+  li :global(svg) {
+    flex: none;
+    margin-top: 0.2rem;
+  }
+  a {
+    color: #e6ecf5;
+    text-decoration: none;
+    display: inline-flex;
+    gap: 0.55rem;
+    align-items: flex-start;
+  }
+  a:hover {
+    color: #fff;
+    text-decoration: underline;
+  }
+  .final {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding-block: 1.25rem 1.5rem;
+    border-top: 1px solid rgb(255 255 255 / 10%);
+    font-size: 0.85rem;
+    color: #8e9ab0;
+  }
+  .final p {
+    margin: 0;
+  }
+  @media (min-width: 720px) {
+    .colunas {
+      grid-template-columns: 1.4fr 1fr 1fr;
+    }
+    .marca {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 1000px) {
+    .colunas {
+      grid-template-columns: 1.5fr 1fr 1.2fr 0.9fr;
+    }
+    .marca {
+      grid-column: auto;
+    }
+  }
+</style>

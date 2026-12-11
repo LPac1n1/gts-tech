@@ -1,0 +1,306 @@
+---
+import Icone from '../Icone.astro';
+import type { Marca, Servico, Tabela } from '../../lib/catalogo';
+import { formatarPreco } from '../../lib/formato';
+import type { ErrosForm, LinhaForm, ValoresForm } from '../../lib/form-aparelho';
+
+interface Props {
+  valores: ValoresForm;
+  erros: ErrosForm;
+  marcas: Marca[];
+  tabelas: Tabela[];
+  textoBotao: string;
+}
+
+const { valores, erros, marcas, tabelas, textoBotao } = Astro.props;
+
+const resumoPrecos = (t: Tabela) =>
+  t.opcoes.length === 0
+    ? 'sem preço'
+    : t.opcoes.map((o) => `${o.opcao ? `${o.opcao} ` : ''}${formatarPreco(o.valor)}`).join(' · ');
+
+/** Tabelas do serviço agrupadas por marca, na ordem em que aparecem no painel. */
+function gruposDeTabelas(servico: Servico) {
+  const grupos = new Map<string, Tabela[]>();
+  for (const t of tabelas.filter((t) => t.servico === servico)) {
+    const rotulo = t.marca ?? 'Outras marcas';
+    grupos.set(rotulo, [...(grupos.get(rotulo) ?? []), t]);
+  }
+  return [...grupos.entries()];
+}
+
+const servicos: {
+  chave: Servico;
+  titulo: string;
+  campoTabela: 'tabelaTelaId' | 'tabelaBateriaId';
+  nomeCampo: string;
+  linhas: LinhaForm[];
+  exemplo: string;
+}[] = [
+  {
+    chave: 'tela',
+    titulo: 'Troca de tela',
+    campoTabela: 'tabelaTelaId',
+    nomeCampo: 'tabela_tela_id',
+    linhas: valores.tela,
+    exemplo: 'OLED',
+  },
+  {
+    chave: 'bateria',
+    titulo: 'Troca de bateria',
+    campoTabela: 'tabelaBateriaId',
+    nomeCampo: 'tabela_bateria_id',
+    linhas: valores.bateria,
+    exemplo: 'Superior',
+  },
+];
+---
+
+<form method="post" class="cartao form-aparelho" novalidate data-form-aparelho>
+  {
+    erros.geral && (
+      <div class="alerta alerta-erro" role="alert">
+        <Icone nome="info" />
+        <p>{erros.geral}</p>
+      </div>
+    )
+  }
+
+  <div class="linha-topo">
+    <div class="campo">
+      <label for="marca_id">Marca</label>
+      <select id="marca_id" name="marca_id" required aria-invalid={erros.marcaId ? 'true' : undefined} data-marca>
+        <option value="">Escolha…</option>
+        {
+          marcas.map((m) => (
+            <option value={m.id} selected={String(m.id) === valores.marcaId}>
+              {m.nome}
+            </option>
+          ))
+        }
+      </select>
+      {erros.marcaId && <p class="erro-campo">{erros.marcaId}</p>}
+    </div>
+    <div class="campo">
+      <label for="nome">Modelo</label>
+      <input
+        id="nome"
+        name="nome"
+        type="text"
+        maxlength="60"
+        required
+        value={valores.nome}
+        placeholder="Ex.: Galaxy A15"
+        aria-invalid={erros.nome ? 'true' : undefined}
+      />
+      <p class="dica">Escreva como o cliente procura: "Galaxy A15", "Moto G15", "iPhone 11".</p>
+      {erros.nome && <p class="erro-campo">{erros.nome}</p>}
+    </div>
+  </div>
+
+  {
+    servicos.map((s) => {
+      const temProprio = s.linhas.some((l) => l.opcao || l.valor) || Boolean(erros[s.chave]);
+      return (
+        <fieldset class="grupo">
+          <legend>{s.titulo}</legend>
+          <div class="campo">
+            <label for={s.nomeCampo}>Tabela de preço</label>
+            <select
+              id={s.nomeCampo}
+              name={s.nomeCampo}
+              aria-invalid={erros[s.campoTabela] ? 'true' : undefined}
+              data-tabela={s.chave}
+            >
+              <option value="">Sem tabela (preço a confirmar)</option>
+              {gruposDeTabelas(s.chave).map(([rotulo, lista]) => (
+                <optgroup label={rotulo}>
+                  {lista.map((t) => (
+                    <option
+                      value={t.id}
+                      selected={String(t.id) === valores[s.campoTabela]}
+                      data-marca-tabela={t.marcaId ?? ''}
+                    >
+                      {t.nome} ({resumoPrecos(t)})
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <p class="dica">
+              Os preços vêm da tabela escolhida. <a href="/admin/tabelas">Ver tabelas de preço</a>
+            </p>
+            {erros[s.campoTabela] && <p class="erro-campo">{erros[s.campoTabela]}</p>}
+          </div>
+
+          <details class="proprio" open={temProprio}>
+            <summary>Preço diferente só para este aparelho</summary>
+            <p class="dica">
+              Preencha só se este aparelho não seguir a tabela. Os preços daqui substituem os da tabela; deixe tudo em
+              branco para voltar a usar a tabela.
+            </p>
+            <input type="hidden" name={`linhas_${s.chave}`} value={s.linhas.length} />
+            <div class="cabecalho-linhas" aria-hidden="true">
+              <span>Tipo (opcional)</span>
+              <span>Preço (R$)</span>
+            </div>
+            {s.linhas.map((l, i) => (
+              <div class="linha-preco">
+                <label class="visualmente-oculto" for={`${s.chave}_opcao_${i}`}>
+                  {s.titulo}, tipo da opção {i + 1}
+                </label>
+                <input
+                  id={`${s.chave}_opcao_${i}`}
+                  name={`${s.chave}_opcao_${i}`}
+                  type="text"
+                  maxlength="20"
+                  value={l.opcao}
+                  placeholder={i === 0 ? `Ex.: ${s.exemplo}` : ''}
+                  list="sugestoes-tipo"
+                />
+                <label class="visualmente-oculto" for={`${s.chave}_valor_${i}`}>
+                  {s.titulo}, preço da opção {i + 1}
+                </label>
+                <input
+                  id={`${s.chave}_valor_${i}`}
+                  name={`${s.chave}_valor_${i}`}
+                  type="text"
+                  inputmode="decimal"
+                  maxlength="15"
+                  value={l.valor}
+                  placeholder="0,00"
+                />
+              </div>
+            ))}
+            {erros[s.chave] && <p class="erro-campo">{erros[s.chave]}</p>}
+          </details>
+        </fieldset>
+      );
+    })
+  }
+
+  <datalist id="sugestoes-tipo">
+    <option value="LCD"></option>
+    <option value="OLED"></option>
+    <option value="AMOLED"></option>
+    <option value="Econômica"></option>
+    <option value="Superior"></option>
+  </datalist>
+
+  <label class="ativo">
+    <input type="checkbox" name="ativo" checked={valores.ativo} />
+    <span>
+      <strong>Mostrar no site</strong>
+      <small class="suave">Desmarque para esconder o aparelho sem apagá-lo.</small>
+    </span>
+  </label>
+
+  <div class="acoes">
+    <button type="submit" name="acao" value="salvar" class="btn btn-primario">
+      <Icone nome="check" tamanho={18} />
+      {textoBotao}
+    </button>
+    <a href="/admin" class="btn btn-secundario">Cancelar</a>
+  </div>
+</form>
+
+<script>
+  // Ao escolher a marca, já seleciona a tabela quando a marca só tem uma (ex.: bateria Samsung).
+  const form = document.querySelector<HTMLFormElement>('[data-form-aparelho]');
+  const marca = form?.querySelector<HTMLSelectElement>('[data-marca]');
+  const selects = [...(form?.querySelectorAll<HTMLSelectElement>('[data-tabela]') ?? [])];
+  const sugerir = () => {
+    if (!marca?.value) return;
+    for (const select of selects) {
+      if (select.value) continue;
+      const daMarca = [...select.options].filter((o) => o.dataset.marcaTabela === marca.value);
+      if (daMarca.length === 1) select.value = daMarca[0].value;
+    }
+  };
+  marca?.addEventListener('change', sugerir);
+  sugerir();
+</script>
+
+<style>
+  .form-aparelho {
+    padding: clamp(1.25rem, 3vw, 2rem);
+    box-shadow: none;
+    max-width: 44rem;
+  }
+  .linha-topo {
+    display: grid;
+    gap: 0 1rem;
+  }
+  .grupo {
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    padding: 1rem 1.1rem 0.75rem;
+    margin: 0 0 1.25rem;
+  }
+  .grupo legend {
+    font-weight: 800;
+    padding: 0 0.4rem;
+  }
+  .grupo .campo {
+    margin-bottom: 0.75rem;
+  }
+  .proprio summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.925rem;
+    color: var(--marca);
+    padding: 0.25rem 0;
+  }
+  .proprio[open] summary {
+    margin-bottom: 0.5rem;
+  }
+  .proprio > .dica {
+    margin-bottom: 0.75rem;
+  }
+  .cabecalho-linhas,
+  .linha-preco {
+    display: grid;
+    grid-template-columns: 1fr 9rem;
+    gap: 0.6rem;
+  }
+  .cabecalho-linhas {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--texto-suave);
+    margin-bottom: 0.3rem;
+  }
+  .linha-preco {
+    margin-bottom: 0.5rem;
+  }
+  .ativo {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+    cursor: pointer;
+  }
+  .ativo input {
+    width: 1.2rem;
+    height: 1.2rem;
+    margin-top: 0.2rem;
+    accent-color: var(--marca);
+  }
+  .ativo span {
+    display: grid;
+  }
+  .acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .dica {
+    font-size: 0.875rem;
+    color: var(--texto-suave);
+    margin: 0;
+  }
+  @media (min-width: 640px) {
+    .linha-topo {
+      grid-template-columns: 14rem 1fr;
+    }
+  }
+</style>

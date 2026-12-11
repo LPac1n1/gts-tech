@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+import CatalogoServico from '../components/CatalogoServico.astro';
+import Icone from '../components/Icone.astro';
+
+export const prerender = false;
+---
+
+<Base
+  titulo="Troca de bateria de celular: preços"
+  descricao="Veja o preço da troca de bateria do seu celular Samsung, Motorola, iPhone, Xiaomi, Realme, Infinix ou Nokia. Bateria econômica ou superior, com 3 meses de garantia e retirada e entrega na Zona Leste de SP."
+>
+  <section class="secao">
+    <div class="container">
+      <a class="voltar" href="/servicos"><Icone nome="voltar" tamanho={18} /> Serviços</a>
+      <div class="titulo-secao">
+        <h1>Troca de bateria</h1>
+        <p>
+          Bateria descarregando rápido, estufada ou desligando sozinha? Pesquise o modelo do seu celular e veja o
+          valor da troca. Você escolhe entre bateria de qualidade econômica (mais em conta) e superior.
+        </p>
+      </div>
+      <CatalogoServico servico="bateria" />
+      <p class="aviso suave">
+        <Icone nome="info" tamanho={18} /> Os valores são estimativas. O valor final pode mudar conforme o modelo exato, a
+        qualidade da peça, a necessidade de trocar o aro e o estado do aparelho. Confirmamos tudo pelo WhatsApp antes do
+        serviço.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 1.25rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .titulo-secao {
+    margin-bottom: 1.5rem;
+  }
+  .aviso {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    margin-top: 1.5rem;
+    font-size: 0.925rem;
+  }
+  .aviso :global(svg) {
+    flex: none;
+    margin-top: 0.2rem;
+  }
+</style>

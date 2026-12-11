@@ -1,0 +1,728 @@
+---
+import Base from '../layouts/Base.astro';
+import Icone from '../components/Icone.astro';
+import { linkWhatsapp, negocio } from '../lib/negocio';
+---
+
+<Base
+  titulo="Meu orçamento"
+  descricao="Confira os serviços escolhidos e envie seu orçamento para a GTS Tech pelo WhatsApp."
+  semIndice
+>
+  <section class="secao">
+    <div class="container">
+      <h1>Meu orçamento</h1>
+      <p class="suave intro">
+        Confira os serviços, informe seus dados e envie pelo WhatsApp. Nada é cobrado pelo site: o valor final é
+        confirmado no atendimento.
+      </p>
+
+      <div class="carregando" data-carregando aria-hidden="true">
+        <div class="esqueleto"></div>
+        <div class="esqueleto"></div>
+      </div>
+
+      <div class="cartao vazio" hidden data-vazio>
+        <span class="icone-redondo"><Icone nome="orcamento" tamanho={24} /></span>
+        <h2>Seu orçamento está vazio</h2>
+        <p class="suave">Escolha um serviço para ver o preço e adicionar aqui.</p>
+        <div class="acoes-vazio">
+          <a class="btn btn-primario" href="/troca-de-tela">Troca de tela</a>
+          <a class="btn btn-primario" href="/troca-de-bateria">Troca de bateria</a>
+          <a class="btn btn-secundario" href="/outros-servicos">Outros serviços</a>
+        </div>
+      </div>
+
+      <div class="grade" hidden data-conteudo>
+        <div class="coluna-itens">
+          <ul class="itens" data-lista></ul>
+          <div class="adicionar-mais">
+            <span class="suave">Precisa de mais alguma coisa?</span>
+            <a href="/servicos" class="btn btn-fantasma btn-pequeno"><Icone nome="mais" tamanho={18} /> Adicionar serviço</a>
+          </div>
+
+          <div class="cartao total">
+            <div class="linha-total">
+              <span>Total estimado</span>
+              <strong data-total>R$ 0,00</strong>
+            </div>
+            <p class="suave nota-total" data-nota-total hidden>
+              Itens com valor a avaliar não entram no total. Passamos o valor pelo WhatsApp.
+            </p>
+            <p class="suave nota-total">
+              Valores estimados. Disponibilidade da peça, valor final e taxa de retirada e entrega são confirmados no
+              atendimento.
+            </p>
+          </div>
+        </div>
+
+        <form class="cartao formulario" data-form-cliente novalidate>
+          <h2>Seus dados</h2>
+          <p class="suave privacidade">
+            <Icone nome="escudo" tamanho={18} /> Seus dados não ficam salvos no site: vão só na mensagem para o nosso WhatsApp.
+          </p>
+
+          <div class="campo">
+            <label for="nome">Nome completo</label>
+            <input id="nome" name="nome" type="text" autocomplete="name" maxlength="80" required aria-describedby="erro-nome" />
+            <p class="erro-campo" id="erro-nome" hidden>Informe seu nome completo.</p>
+          </div>
+
+          <div class="campo">
+            <label for="endereco">Endereço (rua e número)</label>
+            <input
+              id="endereco"
+              name="endereco"
+              type="text"
+              autocomplete="street-address"
+              maxlength="120"
+              required
+              placeholder="Ex.: Rua Exemplo, 123"
+              aria-describedby="erro-endereco"
+            />
+            <p class="erro-campo" id="erro-endereco" hidden>Informe a rua e o número.</p>
+          </div>
+
+          <div class="campo">
+            <label for="complemento">Complemento ou ponto de referência <span class="suave">(opcional)</span></label>
+            <input id="complemento" name="complemento" type="text" maxlength="80" placeholder="Ex.: bloco 2, apto 34" />
+          </div>
+
+          <div class="duas-colunas">
+            <div class="campo">
+              <label for="bairro">Bairro</label>
+              <input id="bairro" name="bairro" type="text" maxlength="60" required aria-describedby="erro-bairro" />
+              <p class="erro-campo" id="erro-bairro" hidden>Informe o bairro.</p>
+            </div>
+            <div class="campo">
+              <label for="cidade">Cidade</label>
+              <input
+                id="cidade"
+                name="cidade"
+                type="text"
+                maxlength="60"
+                required
+                value={negocio.cidade}
+                autocomplete="address-level2"
+                aria-describedby="erro-cidade"
+              />
+              <p class="erro-campo" id="erro-cidade" hidden>Informe a cidade.</p>
+            </div>
+          </div>
+
+          <fieldset class="campo atendimento" aria-describedby="erro-atendimento">
+            <legend>Como prefere o atendimento?</legend>
+            <label class="escolha">
+              <input type="radio" name="atendimento" value="retirada" required />
+              <span>
+                <strong><Icone nome="entrega" tamanho={18} /> Retirada e entrega</strong>
+                <small>Buscamos e devolvemos no seu endereço. A taxa depende da distância e é informada antes.</small>
+              </span>
+            </label>
+            <label class="escolha">
+              <input type="radio" name="atendimento" value="cliente-leva" />
+              <span>
+                <strong><Icone nome="casa" tamanho={18} /> Eu levo o aparelho</strong>
+                <small>Combinamos o endereço e o horário pelo WhatsApp.</small>
+              </span>
+            </label>
+            <p class="erro-campo" id="erro-atendimento" hidden>Escolha uma opção.</p>
+          </fieldset>
+
+          <button type="submit" class="btn btn-whatsapp btn-bloco enviar">
+            <Icone nome="whatsapp" tamanho={22} /> Finalizar orçamento pelo WhatsApp
+          </button>
+          <p class="suave legenda">O WhatsApp abre com a mensagem pronta. É só tocar em enviar.</p>
+        </form>
+      </div>
+
+      <div class="cartao enviado" hidden data-enviado tabindex="-1">
+        <span class="icone-redondo verde"><Icone nome="whatsapp" tamanho={26} /></span>
+        <h2>Abrimos o WhatsApp com seu pedido</h2>
+        <p class="suave">
+          Confira a mensagem e toque em <strong>enviar</strong>. Respondemos o quanto antes, {negocio.horario.toLowerCase()}.
+        </p>
+        <div class="acoes-vazio">
+          <a class="btn btn-whatsapp" href="#" target="_blank" rel="noopener" data-abrir-de-novo>
+            <Icone nome="whatsapp" /> Não abriu? Abrir de novo
+          </a>
+          <button type="button" class="btn btn-secundario" data-voltar-editar>Voltar e editar</button>
+        </div>
+        <p class="suave limpar">
+          Já enviou? <button type="button" class="link" data-limpar>Limpar orçamento</button>
+        </p>
+      </div>
+
+      <template id="modelo-item">
+        <li class="cartao item">
+          <div class="info">
+            <strong class="titulo" data-titulo></strong>
+            <span class="aparelho" data-aparelho></span>
+            <p class="descricao suave" data-descricao hidden></p>
+          </div>
+          <div class="quantidade" data-quantidade>
+            <button type="button" class="btn-qtd" data-menos aria-label="Diminuir quantidade">−</button>
+            <span data-qtd aria-live="polite">1</span>
+            <button type="button" class="btn-qtd" data-mais aria-label="Aumentar quantidade">+</button>
+          </div>
+          <div class="preco">
+            <strong data-subtotal></strong>
+            <span class="suave" data-unitario hidden></span>
+          </div>
+          <button type="button" class="remover" data-remover aria-label="Remover">
+            <Icone nome="lixeira" tamanho={20} />
+          </button>
+        </li>
+      </template>
+
+      <noscript>
+        <p class="alerta alerta-aviso">
+          Para montar o orçamento, ative o JavaScript do navegador, ou{' '}
+          <a href={linkWhatsapp('Olá! Queria um orçamento para o meu celular.')}>fale direto no WhatsApp</a>.
+        </p>
+      </noscript>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import {
+    QUANTIDADE_MAXIMA,
+    alterarQuantidade,
+    aoMudar,
+    lerItens,
+    limparOrcamento,
+    removerItem,
+    salvarItens,
+    type ItemOrcamento,
+  } from '../scripts/orcamento';
+  import { montarMensagem, resumoTotal, subtotal, tituloItem, type DadosCliente } from '../scripts/mensagem';
+  import { formatarPreco } from '../lib/formato';
+  import { linkWhatsapp } from '../lib/negocio';
+
+  const $ = <T extends Element>(seletor: string) => document.querySelector<T>(seletor)!;
+  const carregando = $<HTMLElement>('[data-carregando]');
+  const vazio = $<HTMLElement>('[data-vazio]');
+  const conteudo = $<HTMLElement>('[data-conteudo]');
+  const enviado = $<HTMLElement>('[data-enviado]');
+  const lista = $<HTMLUListElement>('[data-lista]');
+  const modelo = $<HTMLTemplateElement>('#modelo-item');
+  const totalEl = $<HTMLElement>('[data-total]');
+  const notaTotal = $<HTMLElement>('[data-nota-total]');
+  const form = $<HTMLFormElement>('[data-form-cliente]');
+  const abrirDeNovo = $<HTMLAnchorElement>('[data-abrir-de-novo]');
+
+  let mostrandoEnviado = false;
+
+  function render() {
+    const itens = lerItens();
+    carregando.hidden = true;
+    if (mostrandoEnviado) return;
+    vazio.hidden = itens.length > 0;
+    conteudo.hidden = itens.length === 0;
+
+    lista.replaceChildren(
+      ...itens.map((item) => {
+        const no = modelo.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
+        const q = <T extends HTMLElement>(s: string) => no.querySelector<T>(s)!;
+        q('[data-titulo]').textContent = tituloItem(item);
+        q('[data-aparelho]').textContent = item.aparelho;
+        if (item.descricao) {
+          const d = q('[data-descricao]');
+          d.textContent = `“${item.descricao}”`;
+          d.hidden = false;
+        }
+        q('[data-qtd]').textContent = String(item.quantidade);
+        q<HTMLButtonElement>('[data-menos]').disabled = item.quantidade <= 1;
+        q<HTMLButtonElement>('[data-mais]').disabled = item.quantidade >= QUANTIDADE_MAXIMA;
+        q('[data-menos]').addEventListener('click', () => alterarQuantidade(item.id, item.quantidade - 1));
+        q('[data-mais]').addEventListener('click', () => alterarQuantidade(item.id, item.quantidade + 1));
+        q('[data-remover]').addEventListener('click', () => removerItem(item.id));
+        const descricaoItem = `${tituloItem(item).toLowerCase()} do ${item.aparelho}`;
+        q('[data-remover]').setAttribute('aria-label', `Remover ${descricaoItem}`);
+        q('[data-menos]').setAttribute('aria-label', `Diminuir quantidade de ${descricaoItem}`);
+        q('[data-mais]').setAttribute('aria-label', `Aumentar quantidade de ${descricaoItem}`);
+
+        const valor = subtotal(item);
+        q('[data-subtotal]').textContent =
+          valor === null ? (item.servico === 'outro' ? 'A avaliar' : 'A confirmar') : formatarPreco(valor);
+        if (valor !== null && item.quantidade > 1 && item.valor !== null) {
+          const u = q('[data-unitario]');
+          u.textContent = `${formatarPreco(item.valor)} cada`;
+          u.hidden = false;
+        }
+        return no;
+      }),
+    );
+
+    const { total, aConfirmar } = resumoTotal(itens);
+    totalEl.textContent = total > 0 || aConfirmar === 0 ? formatarPreco(total) : 'A avaliar';
+    notaTotal.hidden = aConfirmar === 0 || total === 0;
+  }
+
+  // Atualiza os preços guardados com os valores atuais do catálogo.
+  async function atualizarPrecos() {
+    const itens = lerItens();
+    if (!itens.some((i) => i.slug)) return;
+    try {
+      const resposta = await fetch('/api/precos.json', { headers: { Accept: 'application/json' } });
+      if (!resposta.ok) return;
+      const dados = (await resposta.json()) as {
+        aparelhos: Record<string, { nome?: string; tela: { opcao: string; valor: number }[]; bateria: { opcao: string; valor: number }[] }>;
+      };
+      let mudou = false;
+      const novos: ItemOrcamento[] = itens.map((item) => {
+        if (!item.slug || item.servico === 'outro') return item;
+        const aparelho = dados.aparelhos[item.slug];
+        const opcao = aparelho?.[item.servico].find((o) => o.opcao === (item.opcao ?? ''));
+        // Opção que saiu do catálogo vira "a confirmar".
+        const valor = opcao ? opcao.valor : null;
+        const nome = aparelho?.nome ?? item.aparelho;
+        if (valor !== item.valor || nome !== item.aparelho) {
+          mudou = true;
+          return { ...item, valor, aparelho: nome };
+        }
+        return item;
+      });
+      if (mudou) salvarItens(novos);
+    } catch {
+      // Sem conexão: mantém os valores guardados.
+    }
+  }
+
+  // Dados do cliente ficam só nesta aba, para não precisar digitar de novo ao voltar.
+  const CHAVE_CLIENTE = 'gts-cliente';
+  const camposTexto = ['nome', 'endereco', 'complemento', 'bairro', 'cidade'] as const;
+  try {
+    const salvo = JSON.parse(sessionStorage.getItem(CHAVE_CLIENTE) ?? 'null') as Partial<DadosCliente> | null;
+    if (salvo) {
+      for (const c of camposTexto) {
+        const v = salvo[c];
+        if (typeof v === 'string' && v) (form.elements.namedItem(c) as HTMLInputElement).value = v.slice(0, 120);
+      }
+      if (salvo.atendimento) {
+        const radio = form.querySelector<HTMLInputElement>(`input[name="atendimento"][value="${salvo.atendimento === 'retirada' ? 'retirada' : 'cliente-leva'}"]`);
+        if (radio) radio.checked = true;
+      }
+    }
+  } catch {
+    // ignora
+  }
+
+  function lerCliente(): DadosCliente {
+    const dados = new FormData(form);
+    const texto = (k: string) => String(dados.get(k) ?? '').trim();
+    return {
+      nome: texto('nome'),
+      endereco: texto('endereco'),
+      complemento: texto('complemento'),
+      bairro: texto('bairro'),
+      cidade: texto('cidade'),
+      atendimento: texto('atendimento') === 'cliente-leva' ? 'cliente-leva' : 'retirada',
+    };
+  }
+
+  form.addEventListener('input', () => {
+    try {
+      const dados = new FormData(form);
+      sessionStorage.setItem(
+        CHAVE_CLIENTE,
+        JSON.stringify({ ...lerCliente(), atendimento: String(dados.get('atendimento') ?? '') }),
+      );
+    } catch {
+      // ignora
+    }
+  });
+
+  function marcar(id: string, ok: boolean, alvo?: Element) {
+    (alvo ?? document.getElementById(id))?.setAttribute('aria-invalid', String(!ok));
+    document.getElementById(`erro-${id}`)!.hidden = ok;
+    return ok;
+  }
+
+  function validar(): HTMLElement | null {
+    const c = lerCliente();
+    const dados = new FormData(form);
+    const resultados: [string, boolean][] = [
+      ['nome', c.nome.split(/\s+/).filter((p) => p.length > 0).length >= 2 && c.nome.length >= 5],
+      ['endereco', c.endereco.length >= 5],
+      ['bairro', c.bairro.length >= 2],
+      ['cidade', c.cidade.length >= 2],
+    ];
+    let primeiro: HTMLElement | null = null;
+    for (const [id, ok] of resultados) {
+      marcar(id, ok);
+      if (!ok && !primeiro) primeiro = document.getElementById(id);
+    }
+    const escolheu = Boolean(dados.get('atendimento'));
+    marcar('atendimento', escolheu, form.querySelector('.atendimento')!);
+    if (!escolheu && !primeiro) primeiro = form.querySelector<HTMLInputElement>('input[name="atendimento"]');
+    return primeiro;
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const itens = lerItens();
+    if (itens.length === 0) {
+      render();
+      return;
+    }
+    const invalido = validar();
+    if (invalido) {
+      invalido.focus();
+      return;
+    }
+    const url = linkWhatsapp(montarMensagem(itens, lerCliente()));
+    abrirDeNovo.href = url;
+
+    const janela = window.open(url, '_blank');
+    if (janela) {
+      janela.opener = null;
+    } else {
+      window.location.href = url;
+      return;
+    }
+    mostrandoEnviado = true;
+    conteudo.hidden = true;
+    enviado.hidden = false;
+    enviado.focus();
+  });
+
+  $('[data-voltar-editar]').addEventListener('click', () => {
+    mostrandoEnviado = false;
+    enviado.hidden = true;
+    render();
+  });
+
+  $('[data-limpar]').addEventListener('click', () => {
+    limparOrcamento();
+    try {
+      sessionStorage.removeItem(CHAVE_CLIENTE);
+    } catch {
+      // ignora
+    }
+    form.reset();
+    mostrandoEnviado = false;
+    enviado.hidden = true;
+    render();
+  });
+
+  render();
+  aoMudar(render);
+  atualizarPrecos();
+</script>
+
+<style>
+  .intro {
+    font-size: 1.05rem;
+    max-width: 44rem;
+    margin-bottom: 2rem;
+  }
+  .carregando {
+    display: grid;
+    gap: 0.9rem;
+  }
+  .carregando[hidden] {
+    display: none;
+  }
+  .esqueleto {
+    height: 6rem;
+    border-radius: var(--raio-g);
+    background: linear-gradient(90deg, #eaeef4 25%, #f4f6f9 50%, #eaeef4 75%);
+    background-size: 200% 100%;
+    animation: brilho 1.4s infinite;
+  }
+  @keyframes brilho {
+    to {
+      background-position: -200% 0;
+    }
+  }
+  .vazio,
+  .enviado {
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    box-shadow: none;
+  }
+  .vazio[hidden],
+  .enviado[hidden],
+  .grade[hidden] {
+    display: none;
+  }
+  .enviado:focus {
+    outline: none;
+  }
+  .vazio h2,
+  .enviado h2 {
+    margin-top: 1rem;
+    font-size: 1.4rem;
+  }
+  .enviado p {
+    max-width: 30rem;
+    margin-inline: auto;
+  }
+  .acoes-vazio {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
+  .verde {
+    background: var(--sucesso-claro);
+    color: var(--whatsapp);
+  }
+  .limpar {
+    margin-top: 1.5rem;
+    font-size: 0.95rem;
+  }
+  .link {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    font-weight: 700;
+    color: var(--marca);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .grade {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .itens {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .item {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'info remover'
+      'qtd preco';
+    gap: 0.75rem 1rem;
+    padding: 1.1rem 1.1rem 1.1rem 1.25rem;
+    box-shadow: none;
+  }
+  .info {
+    grid-area: info;
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+  .titulo {
+    font-size: 1.05rem;
+  }
+  .aparelho {
+    color: var(--texto-suave);
+    font-weight: 600;
+  }
+  .descricao {
+    margin: 0.35rem 0 0;
+    font-size: 0.925rem;
+    overflow-wrap: anywhere;
+  }
+  .quantidade {
+    grid-area: qtd;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    justify-self: start;
+    border: 1.5px solid var(--borda-forte);
+    border-radius: 999px;
+    padding: 0.15rem;
+  }
+  .quantidade span[data-qtd] {
+    min-width: 1.75rem;
+    text-align: center;
+    font-weight: 800;
+  }
+  .btn-qtd {
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font: inherit;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--texto);
+    cursor: pointer;
+  }
+  .btn-qtd:hover:not(:disabled) {
+    background: var(--fundo);
+  }
+  .btn-qtd:disabled {
+    color: var(--borda-forte);
+    cursor: not-allowed;
+  }
+  .preco {
+    grid-area: preco;
+    display: grid;
+    justify-items: end;
+    align-self: center;
+  }
+  .preco strong {
+    font-size: 1.15rem;
+  }
+  .preco span {
+    font-size: 0.85rem;
+  }
+  .remover {
+    grid-area: remover;
+    align-self: start;
+    justify-self: end;
+    margin: -0.35rem -0.35rem 0 0;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--texto-suave);
+    cursor: pointer;
+  }
+  .remover:hover {
+    background: var(--perigo-claro);
+    color: var(--perigo);
+  }
+  .adicionar-mais {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0.75rem 0 1rem;
+    font-size: 0.95rem;
+  }
+  .total {
+    padding: 1.25rem;
+    box-shadow: none;
+  }
+  .linha-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    font-weight: 700;
+  }
+  .linha-total strong {
+    font-size: 1.6rem;
+    font-weight: 800;
+  }
+  .nota-total {
+    font-size: 0.875rem;
+    margin: 0.5rem 0 0;
+  }
+
+  .formulario {
+    padding: clamp(1.25rem, 4vw, 1.75rem);
+  }
+  .formulario h2 {
+    font-size: 1.35rem;
+  }
+  .privacidade {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    font-size: 0.9rem;
+    margin-bottom: 1.25rem;
+  }
+  .privacidade :global(svg) {
+    flex: none;
+    margin-top: 0.15rem;
+    color: var(--whatsapp);
+  }
+  .duas-colunas {
+    display: grid;
+    gap: 0 1rem;
+  }
+  .atendimento {
+    border: 0;
+    padding: 0;
+    margin: 0 0 1.25rem;
+  }
+  .atendimento legend {
+    margin-bottom: 0.5rem;
+  }
+  .escolha {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.9rem 1rem;
+    border: 1.5px solid var(--borda-forte);
+    border-radius: 14px;
+    cursor: pointer;
+    margin-bottom: 0.6rem;
+  }
+  .escolha:has(input:checked) {
+    border-color: var(--marca);
+    background: var(--marca-clara);
+  }
+  .atendimento[aria-invalid='true'] .escolha {
+    border-color: var(--perigo);
+  }
+  .escolha input {
+    margin-top: 0.3rem;
+    width: 1.15rem;
+    height: 1.15rem;
+    accent-color: var(--marca);
+    flex: none;
+  }
+  .escolha span {
+    display: grid;
+    gap: 0.15rem;
+  }
+  .escolha strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .escolha small {
+    color: var(--texto-suave);
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .enviar {
+    min-height: 3.5rem;
+    font-size: 1.05rem;
+  }
+  .legenda {
+    text-align: center;
+    font-size: 0.85rem;
+    margin: 0.6rem 0 0;
+  }
+
+  @media (min-width: 560px) {
+    .duas-colunas {
+      grid-template-columns: 1fr 1fr;
+    }
+    .item {
+      grid-template-columns: 1fr auto auto auto;
+      grid-template-areas: 'info qtd preco remover';
+      align-items: center;
+    }
+    .preco {
+      min-width: 7rem;
+    }
+    .remover {
+      align-self: center;
+      margin: 0;
+    }
+  }
+  @media (min-width: 1000px) {
+    .grade {
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 2rem;
+    }
+    .formulario {
+      position: sticky;
+      top: 5.5rem;
+    }
+  }
+</style>

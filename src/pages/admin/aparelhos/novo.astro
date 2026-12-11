@@ -1,0 +1,66 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import Icone from '../../../components/Icone.astro';
+import FormAparelho from '../../../components/admin/FormAparelho.astro';
+import { criarModelo, ErroCatalogo, listarMarcas, listarTabelas } from '../../../lib/catalogo';
+import { lerFormAparelho, valoresVazios, type ErrosForm } from '../../../lib/form-aparelho';
+
+export const prerender = false;
+
+if (!Astro.locals.admin) return Astro.redirect('/admin/login', 303);
+
+const [marcas, tabelas] = await Promise.all([listarMarcas(), listarTabelas()]);
+let valores = valoresVazios(Astro.url.searchParams.get('marca') ?? '');
+let erros: ErrosForm = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const lido = lerFormAparelho(form, marcas, tabelas);
+  valores = lido.valores;
+  erros = lido.erros;
+  if (lido.dados) {
+    try {
+      await criarModelo(lido.dados);
+      return Astro.redirect('/admin?ok=criado', 303);
+    } catch (e) {
+      if (e instanceof ErroCatalogo) erros = { geral: e.message };
+      else {
+        console.error('Erro ao criar aparelho', e);
+        erros = { geral: 'Não foi possível salvar agora. Tente de novo.' };
+      }
+    }
+  }
+  if (Object.keys(erros).length) Astro.response.status = 422;
+}
+---
+
+<Admin titulo="Novo aparelho">
+  <a href="/admin" class="voltar"><Icone nome="voltar" tamanho={18} /> Aparelhos</a>
+  <h1>Novo aparelho</h1>
+  {
+    marcas.length === 0 ? (
+      <div class="alerta alerta-aviso">
+        <Icone nome="info" />
+        <p>
+          Cadastre uma marca antes. <a href="/admin/marcas">Ir para marcas</a>
+        </p>
+      </div>
+    ) : (
+      <FormAparelho valores={valores} erros={erros} marcas={marcas} tabelas={tabelas} textoBotao="Cadastrar aparelho" />
+    )
+  }
+</Admin>
+
+<style>
+  .voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 700;
+    text-decoration: none;
+    margin-bottom: 1rem;
+  }
+  h1 {
+    font-size: 1.8rem;
+  }
+</style>

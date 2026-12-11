@@ -1,0 +1,127 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import Icone from '../../../components/Icone.astro';
+import FormAparelho from '../../../components/admin/FormAparelho.astro';
+import {
+  atualizarModelo,
+  buscarPorId,
+  ErroCatalogo,
+  excluirModelo,
+  listarMarcas,
+  listarTabelas,
+} from '../../../lib/catalogo';
+import { lerFormAparelho, valoresDoAparelho, type ErrosForm } from '../../../lib/form-aparelho';
+
+export const prerender = false;
+
+if (!Astro.locals.admin) return Astro.redirect('/admin/login', 303);
+
+const id = Number(Astro.params.id);
+if (!Number.isInteger(id) || id <= 0) return Astro.redirect('/admin', 303);
+
+const [aparelho, marcas] = await Promise.all([buscarPorId(id), listarMarcas()]);
+const tabelas = await listarTabelas();
+if (!aparelho) return Astro.redirect('/admin', 303);
+
+let valores = valoresDoAparelho(aparelho);
+let erros: ErrosForm = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+
+  if (form.get('acao') === 'excluir') {
+    try {
+      await excluirModelo(id);
+      return Astro.redirect('/admin?ok=excluido', 303);
+    } catch (e) {
+      console.error('Erro ao excluir aparelho', e);
+      erros = { geral: 'Não foi possível excluir agora. Tente de novo.' };
+    }
+  } else {
+    const lido = lerFormAparelho(form, marcas, tabelas);
+    valores = lido.valores;
+    erros = lido.erros;
+    if (lido.dados) {
+      try {
+        await atualizarModelo(id, lido.dados);
+        return Astro.redirect('/admin?ok=salvo', 303);
+      } catch (e) {
+        if (e instanceof ErroCatalogo) erros = { geral: e.message };
+        else {
+          console.error('Erro ao salvar aparelho', e);
+          erros = { geral: 'Não foi possível salvar agora. Tente de novo.' };
+        }
+      }
+    }
+  }
+  if (Object.keys(erros).length) Astro.response.status = 422;
+}
+---
+
+<Admin titulo={`Editar ${aparelho.nome}`}>
+  <a href="/admin" class="voltar"><Icone nome="voltar" tamanho={18} /> Aparelhos</a>
+  <div class="topo">
+    <h1>{aparelho.nome}</h1>
+    {
+      aparelho.ativo && (
+        <a href={`/aparelho/${aparelho.slug}`} target="_blank" rel="noopener" class="btn btn-fantasma btn-pequeno">
+          Ver no site <Icone nome="seta" tamanho={16} />
+        </a>
+      )
+    }
+  </div>
+
+  <FormAparelho valores={valores} erros={erros} marcas={marcas} tabelas={tabelas} textoBotao="Salvar alterações" />
+
+  <form method="post" class="excluir" data-confirmar={`Excluir ${aparelho.nome}? Isso não pode ser desfeito.`}>
+    <input type="hidden" name="acao" value="excluir" />
+    <button type="submit" class="btn btn-fantasma btn-pequeno perigo">
+      <Icone nome="lixeira" tamanho={18} /> Excluir aparelho
+    </button>
+    <span class="suave">Para só esconder do site, desmarque "Mostrar no site".</span>
+  </form>
+</Admin>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-confirmar]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      if (!window.confirm(form.dataset.confirmar ?? 'Tem certeza?')) e.preventDefault();
+    });
+  });
+</script>
+
+<style>
+  .voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 700;
+    text-decoration: none;
+    margin-bottom: 1rem;
+  }
+  .topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+  }
+  h1 {
+    font-size: 1.8rem;
+    margin: 0;
+  }
+  .excluir {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-top: 1.5rem;
+    font-size: 0.9rem;
+  }
+  .perigo {
+    color: var(--perigo);
+  }
+  .perigo:hover {
+    background: var(--perigo-claro);
+  }
+</style>

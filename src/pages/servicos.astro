@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import ListaServicos from '../components/ListaServicos.astro';
+---
+
+<Base
+  titulo="Serviços e preços"
+  descricao="Troca de tela, troca de bateria e outros reparos de celular. Pesquise seu modelo, veja o preço na hora e envie o orçamento pelo WhatsApp."
+>
+  <section class="secao">
+    <div class="container">
+      <div class="titulo-secao">
+        <span class="sobretitulo">Serviços</span>
+        <h1>Qual serviço você precisa?</h1>
+        <p>Escolha uma opção. Você pode adicionar mais de um serviço ao mesmo orçamento.</p>
+      </div>
+      <ListaServicos />
+    </div>
+  </section>
+</Base>

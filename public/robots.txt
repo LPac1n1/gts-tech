@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /orcamento
+
+Sitemap: https://assistenciagstech.com.br/sitemap.xml

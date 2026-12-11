@@ -1,0 +1,236 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import Icone from '../../../components/Icone.astro';
+import { limparCache, listarTabelas, type Servico, type Tabela } from '../../../lib/catalogo';
+import { formatarPreco } from '../../../lib/formato';
+
+export const prerender = false;
+
+if (!Astro.locals.admin) return Astro.redirect('/admin/login', 303);
+
+const mensagens: Record<string, string> = {
+  criada: 'Tabela criada. Agora escolha essa tabela nos aparelhos que seguem esses preços.',
+  salva: 'Tabela salva. Em até 1 minuto o site mostra os novos preços em todos os aparelhos dela.',
+  excluida: 'Tabela excluída.',
+};
+const ok = mensagens[Astro.url.searchParams.get('ok') ?? ''];
+
+let tabelas: Tabela[] = [];
+let erro = false;
+try {
+  limparCache();
+  tabelas = await listarTabelas();
+} catch (e) {
+  console.error('Erro ao listar tabelas', e);
+  erro = true;
+}
+
+const secoes: { servico: Servico; titulo: string; icone: 'celular' | 'bateria' }[] = [
+  { servico: 'tela', titulo: 'Troca de tela', icone: 'celular' },
+  { servico: 'bateria', titulo: 'Troca de bateria', icone: 'bateria' },
+];
+const precos = (t: Tabela) =>
+  t.opcoes.length === 0
+    ? 'Sem preço (a confirmar)'
+    : t.opcoes.map((o) => `${o.opcao ? `${o.opcao} ` : ''}${formatarPreco(o.valor)}`).join(' · ');
+---
+
+<Admin titulo="Tabelas de preço">
+  <h1>Tabelas de preço</h1>
+  <p class="suave intro">
+    Cada aparelho segue uma tabela de tela e uma de bateria. Mudou o preço de uma família? Edite a tabela e todos os
+    aparelhos dela mudam juntos.
+  </p>
+
+  {
+    ok && (
+      <div class="alerta alerta-sucesso" role="status">
+        <Icone nome="check" />
+        <p>{ok}</p>
+      </div>
+    )
+  }
+  {
+    erro && (
+      <div class="alerta alerta-erro" role="alert">
+        <Icone nome="info" />
+        <p>Não foi possível carregar as tabelas. Atualize a página em instantes.</p>
+      </div>
+    )
+  }
+
+  {
+    !erro &&
+      secoes.map((s) => {
+        const lista = tabelas.filter((t) => t.servico === s.servico);
+        return (
+          <section class="secao-tabelas">
+            <div class="topo">
+              <h2>
+                <span class="icone-redondo">
+                  <Icone nome={s.icone} tamanho={20} />
+                </span>
+                {s.titulo}
+              </h2>
+              <a href={`/admin/tabelas/nova?servico=${s.servico}`} class="btn btn-secundario btn-pequeno">
+                <Icone nome="mais" tamanho={16} /> Nova tabela
+              </a>
+            </div>
+            {lista.length === 0 ? (
+              <p class="cartao vazio suave">Nenhuma tabela de {s.titulo.toLowerCase()} ainda.</p>
+            ) : (
+              <div class="cartao tabela-envoltorio">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Marca</th>
+                      <th scope="col">Tabela</th>
+                      <th scope="col">Preços</th>
+                      <th scope="col">Aparelhos</th>
+                      <th scope="col">
+                        <span class="visualmente-oculto">Ações</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lista.map((t) => (
+                      <tr>
+                        <td class="marca">{t.marca ?? 'Outras marcas'}</td>
+                        <th scope="row">
+                          {t.nome}
+                          {t.marcaId === null && (
+                            <small class="suave nota">Vale para quem não acha o aparelho na lista</small>
+                          )}
+                        </th>
+                        <td data-rotulo="Preços">{precos(t)}</td>
+                        <td data-rotulo="Aparelhos">{t.aparelhos}</td>
+                        <td class="acao">
+                          <a href={`/admin/tabelas/${t.id}`} class="btn btn-secundario btn-pequeno">
+                            <Icone nome="editar" tamanho={16} /> Editar
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        );
+      })
+  }
+</Admin>
+
+<style>
+  h1 {
+    font-size: 1.8rem;
+    margin-bottom: 0.2rem;
+  }
+  .intro {
+    max-width: 44rem;
+    margin-bottom: 1.5rem;
+  }
+  .secao-tabelas {
+    margin-bottom: 2rem;
+  }
+  .topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1.25rem;
+    margin: 0;
+  }
+  .vazio {
+    padding: 1.25rem;
+    box-shadow: none;
+    margin: 0;
+  }
+  .tabela-envoltorio {
+    box-shadow: none;
+    overflow: hidden;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--borda);
+    vertical-align: middle;
+  }
+  thead th {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--texto-suave);
+    background: var(--fundo);
+  }
+  tbody tr:last-child th,
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  tbody th {
+    font-weight: 700;
+  }
+  .marca {
+    color: var(--texto-suave);
+    font-weight: 600;
+  }
+  .nota {
+    display: block;
+    font-weight: 500;
+    font-size: 0.8rem;
+  }
+  .acao {
+    text-align: right;
+    white-space: nowrap;
+  }
+  @media (max-width: 720px) {
+    thead {
+      display: none;
+    }
+    tbody tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--borda);
+    }
+    tbody tr:last-child {
+      border-bottom: 0;
+    }
+    tbody th,
+    tbody td {
+      border: 0;
+      padding: 0.1rem 0;
+      grid-column: 1;
+    }
+    .marca {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tbody td[data-rotulo] {
+      font-size: 0.9rem;
+    }
+    tbody td[data-rotulo]::before {
+      content: attr(data-rotulo) ': ';
+      font-weight: 700;
+    }
+    .acao {
+      grid-column: 2;
+      grid-row: 1 / span 4;
+      align-self: center;
+    }
+  }
+</style>

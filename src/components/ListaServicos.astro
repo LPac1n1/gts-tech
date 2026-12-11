@@ -1,0 +1,101 @@
+---
+import Icone, { type NomeIcone } from './Icone.astro';
+import { negocio } from '../lib/negocio';
+
+const servicos: { href: string; icone: NomeIcone; titulo: string; texto: string; acao: string }[] = [
+  {
+    href: '/troca-de-tela',
+    icone: 'celular',
+    titulo: 'Troca de tela',
+    texto: 'Tela quebrada, manchada ou sem toque. Pesquise seu modelo e veja o valor na hora, com opções LCD, OLED e AMOLED.',
+    acao: 'Consultar preço',
+  },
+  {
+    href: '/troca-de-bateria',
+    icone: 'bateria',
+    titulo: 'Troca de bateria',
+    texto: 'Bateria que descarrega rápido, estufada ou desligando sozinha. Pesquise seu modelo e veja o valor.',
+    acao: 'Consultar preço',
+  },
+  {
+    href: '/outros-servicos',
+    icone: 'conversa',
+    titulo: 'Outros serviços',
+    texto: 'Não sabe o que o aparelho tem? Conte o problema (não carrega, sem som, molhou…) e avaliamos para você.',
+    acao: 'Descrever o problema',
+  },
+];
+---
+
+<ul class="servicos">
+  {
+    servicos.map((s) => (
+      <li>
+        <a class="cartao servico" href={s.href}>
+          <span class="icone-redondo">
+            <Icone nome={s.icone} tamanho={24} />
+          </span>
+          <h3>{s.titulo}</h3>
+          <p>{s.texto}</p>
+          <span class="acao">
+            {s.acao} <Icone nome="seta" tamanho={18} />
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+<p class="nota suave">
+  <Icone nome="escudo" tamanho={18} /> Todos os serviços têm {negocio.garantiaMeses} meses de garantia da peça.
+</p>
+
+<style>
+  .servicos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+  }
+  .servico {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1.6rem;
+    color: inherit;
+    text-decoration: none;
+    transition:
+      border-color 0.15s,
+      transform 0.15s;
+  }
+  .servico:hover {
+    border-color: var(--marca);
+    transform: translateY(-2px);
+  }
+  .servico h3 {
+    margin-top: 1.1rem;
+  }
+  .servico p {
+    color: var(--texto-suave);
+    flex: 1;
+  }
+  .acao {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--marca);
+    font-weight: 700;
+  }
+  .nota {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1.25rem 0 0;
+    font-size: 0.95rem;
+  }
+  @media (min-width: 760px) {
+    .servicos {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

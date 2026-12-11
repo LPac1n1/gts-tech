@@ -1,0 +1,232 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Icone from '../../components/Icone.astro';
+import {
+  atualizarMarca,
+  criarMarca,
+  ErroCatalogo,
+  excluirMarca,
+  listarMarcas,
+  type Marca,
+} from '../../lib/catalogo';
+
+export const prerender = false;
+
+if (!Astro.locals.admin) return Astro.redirect('/admin/login', 303);
+
+const mensagens: Record<string, string> = {
+  criada: 'Marca cadastrada.',
+  salva: 'Marca atualizada.',
+  excluida: 'Marca excluída.',
+};
+let ok = mensagens[Astro.url.searchParams.get('ok') ?? ''];
+let erro = '';
+
+const texto = (form: FormData, chave: string) =>
+  String(form.get(chave) ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 30);
+const lerOrdem = (form: FormData) => {
+  const n = Number(form.get('ordem'));
+  return Number.isInteger(n) && n >= 0 && n <= 999 ? n : 100;
+};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const acao = form.get('acao');
+  const id = Number(form.get('id'));
+  try {
+    if (acao === 'criar') {
+      const nome = texto(form, 'nome');
+      if (nome.length < 2) throw new ErroCatalogo('Informe o nome da marca.');
+      await criarMarca(nome, lerOrdem(form));
+      return Astro.redirect('/admin/marcas?ok=criada', 303);
+    }
+    if (acao === 'salvar' && Number.isInteger(id)) {
+      const nome = texto(form, 'nome');
+      if (nome.length < 2) throw new ErroCatalogo('Informe o nome da marca.');
+      await atualizarMarca(id, nome, lerOrdem(form));
+      return Astro.redirect('/admin/marcas?ok=salva', 303);
+    }
+    if (acao === 'excluir' && Number.isInteger(id)) {
+      await excluirMarca(id);
+      return Astro.redirect('/admin/marcas?ok=excluida', 303);
+    }
+    throw new ErroCatalogo('Ação inválida.');
+  } catch (e) {
+    ok = '';
+    if (e instanceof ErroCatalogo) erro = e.message;
+    else {
+      console.error('Erro ao salvar marca', e);
+      erro = 'Não foi possível salvar agora. Tente de novo.';
+    }
+    Astro.response.status = 422;
+  }
+}
+
+let marcas: Marca[] = [];
+try {
+  marcas = await listarMarcas();
+} catch (e) {
+  console.error('Erro ao listar marcas', e);
+  erro = 'Não foi possível carregar as marcas. Atualize a página em instantes.';
+}
+---
+
+<Admin titulo="Marcas">
+  <h1>Marcas</h1>
+  <p class="suave">A ordem define a sequência dos filtros no site (menor número aparece primeiro).</p>
+
+  {
+    ok && (
+      <div class="alerta alerta-sucesso" role="status">
+        <Icone nome="check" />
+        <p>{ok}</p>
+      </div>
+    )
+  }
+  {
+    erro && (
+      <div class="alerta alerta-erro" role="alert">
+        <Icone nome="info" />
+        <p>{erro}</p>
+      </div>
+    )
+  }
+
+  <div class="cartao lista">
+    {
+      marcas.map((m) => (
+        <div class="linha">
+          <form method="post" class="editar">
+            <input type="hidden" name="acao" value="salvar" />
+            <input type="hidden" name="id" value={m.id} />
+            <label class="visualmente-oculto" for={`nome-${m.id}`}>
+              Nome da marca
+            </label>
+            <input id={`nome-${m.id}`} name="nome" type="text" value={m.nome} maxlength="30" required />
+            <label class="visualmente-oculto" for={`ordem-${m.id}`}>
+              Ordem
+            </label>
+            <input id={`ordem-${m.id}`} name="ordem" type="number" value={m.ordem} min="0" max="999" class="ordem" />
+            <button type="submit" class="btn btn-secundario btn-pequeno">
+              Salvar
+            </button>
+          </form>
+          <span class="suave contagem">
+            {m.modelos} {m.modelos === 1 ? 'aparelho' : 'aparelhos'}
+          </span>
+          <a href={`/admin/aparelhos/novo?marca=${m.id}`} class="btn btn-fantasma btn-pequeno">
+            <Icone nome="mais" tamanho={16} /> Aparelho
+          </a>
+          <form method="post" data-confirmar={`Excluir a marca ${m.nome}?`}>
+            <input type="hidden" name="acao" value="excluir" />
+            <input type="hidden" name="id" value={m.id} />
+            <button
+              type="submit"
+              class="btn btn-fantasma btn-pequeno perigo"
+              disabled={m.modelos > 0 || m.tabelas > 0}
+              title={
+                m.modelos > 0
+                  ? 'Exclua ou mova os aparelhos desta marca antes'
+                  : m.tabelas > 0
+                    ? 'Exclua as tabelas de preço desta marca antes'
+                    : undefined
+              }
+            >
+              <Icone nome="lixeira" tamanho={16} />
+              <span class="visualmente-oculto">Excluir {m.nome}</span>
+            </button>
+          </form>
+        </div>
+      ))
+    }
+  </div>
+
+  <form method="post" class="cartao nova">
+    <h2>Nova marca</h2>
+    <input type="hidden" name="acao" value="criar" />
+    <div class="campos">
+      <div class="campo">
+        <label for="nova-nome">Nome</label>
+        <input id="nova-nome" name="nome" type="text" maxlength="30" required placeholder="Ex.: Realme" />
+      </div>
+      <div class="campo">
+        <label for="nova-ordem">Ordem</label>
+        <input id="nova-ordem" name="ordem" type="number" min="0" max="999" value="10" class="ordem" />
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primario"><Icone nome="mais" tamanho={18} /> Cadastrar marca</button>
+  </form>
+</Admin>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-confirmar]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      if (!window.confirm(form.dataset.confirmar ?? 'Tem certeza?')) e.preventDefault();
+    });
+  });
+</script>
+
+<style>
+  h1 {
+    font-size: 1.8rem;
+    margin-bottom: 0.2rem;
+  }
+  .lista {
+    box-shadow: none;
+    margin: 1.5rem 0;
+    max-width: 48rem;
+  }
+  .linha {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--borda);
+  }
+  .linha:last-child {
+    border-bottom: 0;
+  }
+  .editar {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex: 1 1 18rem;
+  }
+  .editar input[type='text'] {
+    min-height: 2.5rem;
+  }
+  .ordem {
+    width: 5rem !important;
+    min-height: 2.5rem !important;
+  }
+  .contagem {
+    font-size: 0.9rem;
+    min-width: 6rem;
+  }
+  .linha form:not(.editar) {
+    margin: 0;
+  }
+  .perigo {
+    color: var(--perigo);
+  }
+  .perigo:hover:not(:disabled) {
+    background: var(--perigo-claro);
+  }
+  .nova {
+    padding: 1.5rem;
+    box-shadow: none;
+    max-width: 30rem;
+  }
+  .nova h2 {
+    font-size: 1.2rem;
+  }
+  .campos {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 1rem;
+  }
+</style>

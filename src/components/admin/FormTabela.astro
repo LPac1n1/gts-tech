@@ -1,0 +1,201 @@
+---
+import Icone from '../Icone.astro';
+import type { Marca } from '../../lib/catalogo';
+import { MARCA_OUTRAS, type ErrosTabela, type ValoresTabela } from '../../lib/form-aparelho';
+
+interface Props {
+  valores: ValoresTabela;
+  erros: ErrosTabela;
+  marcas: Marca[];
+  textoBotao: string;
+}
+
+const { valores, erros, marcas, textoBotao } = Astro.props;
+const tela = valores.servico === 'tela';
+const exemplos = tela ? ['LCD', 'OLED', 'AMOLED'] : ['Econômica', 'Superior'];
+---
+
+<form method="post" class="cartao form-tabela" novalidate>
+  {
+    erros.geral && (
+      <div class="alerta alerta-erro" role="alert">
+        <Icone nome="info" />
+        <p>{erros.geral}</p>
+      </div>
+    )
+  }
+
+  <p class="servico">
+    <span class="icone-redondo"><Icone nome={tela ? 'celular' : 'bateria'} tamanho={20} /></span>
+    {tela ? 'Troca de tela' : 'Troca de bateria'}
+  </p>
+
+  <div class="linha-topo">
+    <div class="campo">
+      <label for="marca_id">Marca</label>
+      <select id="marca_id" name="marca_id" required aria-invalid={erros.marcaId ? 'true' : undefined}>
+        <option value="">Escolha…</option>
+        {
+          marcas.map((m) => (
+            <option value={m.id} selected={String(m.id) === valores.marcaId}>
+              {m.nome}
+            </option>
+          ))
+        }
+        <option value={MARCA_OUTRAS} selected={valores.marcaId === MARCA_OUTRAS}>Outras marcas</option>
+      </select>
+      {erros.marcaId && <p class="erro-campo">{erros.marcaId}</p>}
+    </div>
+    <div class="campo">
+      <label for="nome">Nome da tabela</label>
+      <input
+        id="nome"
+        name="nome"
+        type="text"
+        maxlength="50"
+        required
+        value={valores.nome}
+        placeholder={tela ? 'Ex.: Linha A' : 'Ex.: Todos os modelos'}
+        aria-invalid={erros.nome ? 'true' : undefined}
+      />
+      <p class="dica">A família de aparelhos: "Linha A", "iPhone 11 ao 11 Pro Max", "Todos os modelos".</p>
+      {erros.nome && <p class="erro-campo">{erros.nome}</p>}
+    </div>
+  </div>
+
+  <fieldset class="grupo">
+    <legend>Preços</legend>
+    <p class="dica">
+      Uma linha para cada opção ({exemplos.join(', ')}). Linha em branco é ignorada. Sem nenhum preço, os aparelhos desta
+      tabela aparecem como "Preço a confirmar".
+    </p>
+    <input type="hidden" name="linhas_opcao" value={valores.opcoes.length} />
+    <div class="cabecalho-linhas" aria-hidden="true">
+      <span>Tipo</span>
+      <span>Preço (R$)</span>
+    </div>
+    {
+      valores.opcoes.map((l, i) => (
+        <div class="linha-preco">
+          <label class="visualmente-oculto" for={`opcao_opcao_${i}`}>
+            Tipo da opção {i + 1}
+          </label>
+          <input
+            id={`opcao_opcao_${i}`}
+            name={`opcao_opcao_${i}`}
+            type="text"
+            maxlength="20"
+            value={l.opcao}
+            placeholder={exemplos[i] ? `Ex.: ${exemplos[i]}` : ''}
+            list="sugestoes-tipo"
+          />
+          <label class="visualmente-oculto" for={`opcao_valor_${i}`}>
+            Preço da opção {i + 1}
+          </label>
+          <input
+            id={`opcao_valor_${i}`}
+            name={`opcao_valor_${i}`}
+            type="text"
+            inputmode="decimal"
+            maxlength="15"
+            value={l.valor}
+            placeholder="0,00"
+          />
+        </div>
+      ))
+    }
+    {erros.opcoes && <p class="erro-campo">{erros.opcoes}</p>}
+  </fieldset>
+
+  <datalist id="sugestoes-tipo">
+    {exemplos.map((e) => <option value={e} />)}
+  </datalist>
+
+  <div class="campo ordem">
+    <label for="ordem">Ordem na lista</label>
+    <input
+      id="ordem"
+      name="ordem"
+      type="number"
+      min="0"
+      max="999"
+      value={valores.ordem}
+      aria-invalid={erros.ordem ? 'true' : undefined}
+    />
+    <p class="dica">Menor número aparece primeiro dentro da marca.</p>
+    {erros.ordem && <p class="erro-campo">{erros.ordem}</p>}
+  </div>
+
+  <div class="acoes">
+    <button type="submit" name="acao" value="salvar" class="btn btn-primario">
+      <Icone nome="check" tamanho={18} />
+      {textoBotao}
+    </button>
+    <a href="/admin/tabelas" class="btn btn-secundario">Cancelar</a>
+  </div>
+</form>
+
+<style>
+  .form-tabela {
+    padding: clamp(1.25rem, 3vw, 2rem);
+    box-shadow: none;
+    max-width: 44rem;
+  }
+  .servico {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 800;
+    margin: 0 0 1.25rem;
+  }
+  .linha-topo {
+    display: grid;
+    gap: 0 1rem;
+  }
+  .grupo {
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    padding: 1rem 1.1rem 0.5rem;
+    margin: 0 0 1.25rem;
+  }
+  .grupo legend {
+    font-weight: 800;
+    padding: 0 0.4rem;
+  }
+  .grupo > .dica {
+    margin: 0 0 0.75rem;
+  }
+  .cabecalho-linhas,
+  .linha-preco {
+    display: grid;
+    grid-template-columns: 1fr 9rem;
+    gap: 0.6rem;
+  }
+  .cabecalho-linhas {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--texto-suave);
+    margin-bottom: 0.3rem;
+  }
+  .linha-preco {
+    margin-bottom: 0.5rem;
+  }
+  .ordem {
+    max-width: 14rem;
+  }
+  .acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .dica {
+    font-size: 0.875rem;
+    color: var(--texto-suave);
+    margin: 0;
+  }
+  @media (min-width: 640px) {
+    .linha-topo {
+      grid-template-columns: 14rem 1fr;
+    }
+  }
+</style>
